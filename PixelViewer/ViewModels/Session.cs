@@ -1,4 +1,4 @@
-﻿//#define SKIP_MAPPING_EMBEDDED_COLOR_SPACE_TO_BUILT_IN
+//#define SKIP_MAPPING_EMBEDDED_COLOR_SPACE_TO_BUILT_IN
 
 using Avalonia;
 using Avalonia.Media;
@@ -38,7 +38,7 @@ namespace Carina.PixelViewer.ViewModels;
 /// <summary>
 /// A session of rendering and displaying image.
 /// </summary>
-class Session : ViewModel<IAppSuiteApplication>
+class Session : ViewModel<IAppSuiteApplication>, IWorkspaceItem
 {
 	// Activation token.
 	class ActivationToken(Session session) : IDisposable
@@ -1401,7 +1401,7 @@ class Session : ViewModel<IAppSuiteApplication>
 				this.Logger.LogWarning("Leave hibernation");
 				this.SetValue(IsHibernatedProp, false);
 			}
-			if (!this.HasRenderedImage)
+			if (!this.HasRenderedImage && !this.GetValue(IsOpeningSourceProp) && this.IsSourceOpened)
 				this.renderImageAction.Reschedule();
 			this.SetValue(IsActivatedProp, true);
 		}
@@ -3642,7 +3642,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	{
 		var maxMemoryUsage = 0L;
 		var sessionToClearRenderedImage = (Session?)null;
-		foreach (var candidateSession in ((Workspace)this.Owner.AsNonNull()).Sessions)
+		foreach (var candidateSession in (this.Owner as ISessionOwner)?.OwnedSessions ?? System.Linq.Enumerable.Empty<Session>())
 		{
 			if (candidateSession == this || candidateSession.IsActivated || candidateSession.IsHibernated)
 				continue;
@@ -4232,7 +4232,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	{
 		base.OnOwnerChanged(prevOwner, newOwner);
 		this.effectiveScreenColorSpaceObserverToken = this.effectiveScreenColorSpaceObserverToken.DisposeAndReturnNull();
-		this.effectiveScreenColorSpaceObserverToken = (newOwner as Workspace)?.GetValueAsObservable(Workspace.EffectiveScreenColorSpaceProp).Subscribe(this.effectiveScreenColorSpaceObserver);
+		this.effectiveScreenColorSpaceObserverToken = (newOwner as ISessionOwner)?.GetEffectiveScreenColorSpaceObservable().Subscribe(this.effectiveScreenColorSpaceObserver);
 		this.OnScreenColorSpaceChanged();
 	}
 
@@ -4705,7 +4705,7 @@ class Session : ViewModel<IAppSuiteApplication>
 			}
 			this.colorSpaces.Remove(prevScreenColorSpace);
 		}
-		(this.Owner as Workspace)?.EffectiveScreenColorSpace.Let(screenColorSpace =>
+		(this.Owner as ISessionOwner)?.EffectiveScreenColorSpace.Let(screenColorSpace =>
 		{
 			if (screenColorSpace.IsSystemDefined)
 				this.colorSpaces.Add(screenColorSpace);
@@ -5493,7 +5493,6 @@ class Session : ViewModel<IAppSuiteApplication>
 		// evaluate dimensions
 		if (this.isImageDimensionsEvaluationNeeded)
 		{
-			this.Logger.LogDebug("Evaluate dimensions of image for '{sourceFileName}'", sourceFileName);
 			this.isImageDimensionsEvaluationNeeded = false;
 			imageRenderer.EvaluateDimensions(renderingImageDataSource, this.Settings.GetValueOrDefault(SettingKeys.DefaultImageDimensionsEvaluationAspectRatio))?.Also((ref it) =>
 			{
@@ -7482,7 +7481,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	
 	
 	// Effective color space of screen.
-	ColorSpace ScreenColorSpace => (this.Owner as Workspace)?.EffectiveScreenColorSpace ?? Global.Run(() =>
+	ColorSpace ScreenColorSpace => (this.Owner as ISessionOwner)?.EffectiveScreenColorSpace ?? Global.Run(() =>
 	{
 		ColorSpace.TryGetColorSpace(this.Settings.GetValueOrDefault(SettingKeys.ScreenColorSpaceName), out var colorSpace);
 		return colorSpace;

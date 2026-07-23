@@ -2,6 +2,7 @@ using Carina.PixelViewer.ViewModels;
 using CarinaStudio;
 using NUnit.Framework;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Carina.PixelViewer.Test.ViewModels;
@@ -37,7 +38,7 @@ class WorkspaceTests : BaseTests
 			// close sources
 			foreach (var workspace in this.workspaces)
 			{
-				foreach (var session in workspace.Sessions)
+				foreach (var session in workspace.Sessions.OfType<Session>())
 				{
 					if (!session.IsSourceOpened)
 						continue;

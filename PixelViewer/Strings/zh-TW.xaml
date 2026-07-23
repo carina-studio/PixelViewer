@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ResourceDictionary xmlns="https://github.com/avaloniaui" 
 					xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 					xmlns:sys="clr-namespace:System;assembly=mscorlib">
@@ -179,6 +179,9 @@
 	<sys:String x:Key="String/MainWindow.Windows">視窗</sys:String>
 
 	<!-- MultiFileOpeningDialog -->
+	<sys:String x:Key="String/MultiFileOpeningDialog.CompareImages">並排對比</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.CompareImages.Description">在共用的相機視角下並排顯示這些檔案。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.CompareImages.TooManyFiles">最多只能並排對比 6 個檔案。</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence">以畫格序列開啟</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence.Description">將檔案依序作為同一影像的畫格播放。</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.Message">您選擇了 {0} 個檔案，想要如何開啟？</sys:String>
@@ -243,6 +246,7 @@
 	<sys:String x:Key="String/SessionControl.FilterParamsSlider.SmallChange.Decrease">遞減</sys:String>
 	<sys:String x:Key="String/SessionControl.FilterParamsSlider.SmallChange.Increase">遞增</sys:String>
 	<sys:String x:Key="String/SessionControl.FitRenderedImageToViewport">調整至視窗大小 (Ctrl+0)</sys:String>
+	<sys:String x:Key="String/SessionControl.FlipComparison">翻轉對比 A↔B</sys:String>
 	<sys:String x:Key="String/SessionControl.FlipX">水平翻轉</sys:String>
 	<sys:String x:Key="String/SessionControl.FlipY">垂直翻轉</sys:String>
 	<sys:String x:Key="String/SessionControl.FramePaddingSize">畫格資料間隔</sys:String>

@@ -53,6 +53,25 @@ static class FileFormatParsers
 
 
     /// <summary>
+    /// Check whether at least one parser is registered for the format(s) matching the given file name,
+    /// which means the rendering parameters can be detected from the file content automatically.
+    /// </summary>
+    /// <param name="fileName">Name of file.</param>
+    /// <returns>True if a parser is available for the file.</returns>
+    public static bool HasParserForFileName(string fileName)
+    {
+        if (!FileFormats.TryGetFormatsByFileName(fileName, out var fileFormats))
+            return false;
+        foreach (var fileFormat in fileFormats)
+        {
+            if (parsers.ContainsKey(fileFormat))
+                return true;
+        }
+        return false;
+    }
+
+
+    /// <summary>
     /// Parse <see cref="Profiles.ImageRenderingProfile"/> from file asynchronously.
     /// </summary>
     /// <param name="source">Image data source.</param>

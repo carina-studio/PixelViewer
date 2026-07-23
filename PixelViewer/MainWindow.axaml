@@ -147,6 +147,52 @@
 				</Button>
 			</Grid>
 		</DataTemplate>
+		<DataTemplate DataType="{x:Type appViewModels:ComparisonSession}">
+			<Grid ColumnDefinitions="*,Auto">
+				<Grid.ContextMenu>
+					<ContextMenu Placement="Bottom">
+						<MenuItem Command="{Binding #window.CloseMainTabItemCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.CloseTab}" InputGesture="{OnPlatform Default='Ctrl+W', macOS='Cmd+W'}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseTab.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
+						<MenuItem Command="{Binding #window.CloseMainTabItemsOtherThanCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.CloseOtherTabs}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseOtherTabs.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
+						<MenuItem Name="closeTabsRightMenuItem" Command="{Binding #window.CloseMainTabItemsRightOfCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.CloseTabsRight}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseTabsRight.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
+						<MenuItem Command="{Binding #window.CloseAllMainTabItems}" Header="{DynamicResource String/Common.CloseAllTabs}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseAllTabs.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
+					</ContextMenu>
+				</Grid.ContextMenu>
+				<Grid Background="{x:Static Brushes.Transparent}" ColumnDefinitions="Auto,*">
+					<ToolTip.Tip>
+						<TextBlock Text="{Binding Title}" TextWrapping="Wrap"/>
+					</ToolTip.Tip>
+					<Panel Classes="TabItem_Icon">
+						<Image Classes="Icon" Source="{DynamicResource Image/Icon.CompareImages}"/>
+					</Panel>
+					<TextBlock Classes="TabItem_TextBlock" Grid.Column="1" Text="{Binding Title}"/>
+				</Grid>
+				<Button Classes="TabItem_Button" Command="{Binding #window.CloseMainTabItemCommand}" CommandParameter="{Binding $parent[TabItem]}" Grid.Column="1" ToolTip.Tip="{DynamicResource String/Common.CloseTab.WithGesture}">
+					<Button.IsVisible>
+						<MultiBinding Converter="{x:Static BoolConverters.Or}">
+							<Binding Path="IsSelected" RelativeSource="{RelativeSource AncestorType={x:Type TabItem}}"/>
+							<Binding Path="IsPointerOver" RelativeSource="{RelativeSource AncestorType={x:Type TabItem}}"/>
+						</MultiBinding>
+					</Button.IsVisible>
+					<Image Classes="Icon" Source="{DynamicResource Image/Icon.Close}"/>
+				</Button>
+			</Grid>
+		</DataTemplate>
 	</Window.DataTemplates>
 
 	<!-- Resources -->
@@ -175,8 +221,8 @@
 						<NativeMenuItem Command="{Binding #window.SetCurrentCustomSessionTitle}" Header="{DynamicResource String/MainWindow.SetCustomSessionTitle}"/>
 						<NativeMenuItem Command="{Binding #window.ResetCurrentSessionTitle}" Header="{DynamicResource String/MainWindow.ResetSessionTitle}" IsEnabled="{Binding ActivatedSession.CustomTitle, Converter={x:Static aConverters:ObjectConverters.IsNotNull}, FallbackValue=False}"/>
 						<NativeMenuItemSeparator/>
-						<NativeMenuItem Command="{Binding #window.DuplicateCurrentSession}" Gesture="Cmd+D" Header="{DynamicResource String/MainWindow.DuplicateSession}" IsEnabled="{Binding ActivatedSession.IsSourceOpened, FallbackValue=False}"/>
-						<NativeMenuItem Header="{DynamicResource String/MainWindow.DuplicateSessionToWindow}" IsEnabled="{Binding ActivatedSession.IsSourceOpened, FallbackValue=False}" Menu="{StaticResource duplicateToWindowNativeMenu}"/>
+						<NativeMenuItem Command="{Binding #window.DuplicateCurrentSession}" Gesture="Cmd+D" Header="{DynamicResource String/MainWindow.DuplicateSession}" IsEnabled="{Binding #window.CanDuplicateCurrentSession, FallbackValue=False}"/>
+						<NativeMenuItem Header="{DynamicResource String/MainWindow.DuplicateSessionToWindow}" IsEnabled="{Binding #window.CanDuplicateCurrentSession, FallbackValue=False}" Menu="{StaticResource duplicateToWindowNativeMenu}"/>
 						<NativeMenuItem Header="{DynamicResource String/MainWindow.MoveSessionToWindow}"
 						                IsEnabled="{asXaml:OrBindings
 						                    {Binding #window.HasMultipleMainWindows},

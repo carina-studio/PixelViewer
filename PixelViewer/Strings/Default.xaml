@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="utf-8" ?>
 <ResourceDictionary xmlns="https://github.com/avaloniaui" 
 					xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 					xmlns:sys="clr-namespace:System;assembly=mscorlib">
@@ -219,6 +219,9 @@
 	<sys:String x:Key="String/MainWindow.Windows">Windows</sys:String>
 
 	<!-- MultiFileOpeningDialog -->
+	<sys:String x:Key="String/MultiFileOpeningDialog.CompareImages">Compare Side by Side</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.CompareImages.Description">Show the files side by side under a shared camera.</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.CompareImages.TooManyFiles">Up to 6 files can be compared side by side.</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence">Open as Frame Sequence</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence.Description">Play the files in order as frames of a single image.</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.Message">You selected {0} files. How do you want to open them?</sys:String>
@@ -289,6 +292,7 @@
 	<sys:String x:Key="String/SessionControl.FilterParamsSlider.SmallChange.Increase">Increase</sys:String>
 	<sys:String x:Key="String/SessionControl.FinalImageSize.Format">{0} × {1}</sys:String>
 	<sys:String x:Key="String/SessionControl.FitRenderedImageToViewport">Fit to Viewport (Ctrl+0)</sys:String>
+	<sys:String x:Key="String/SessionControl.FlipComparison">Flip Comparison A↔B</sys:String>
 	<sys:String x:Key="String/SessionControl.FlipX">Flip Horizontally</sys:String>
 	<sys:String x:Key="String/SessionControl.FlipY">Flip Vertically</sys:String>
 	<sys:String x:Key="String/SessionControl.FramePaddingSize">Padding Between Frames</sys:String>

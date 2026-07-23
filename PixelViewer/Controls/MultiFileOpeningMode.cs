@@ -17,4 +17,8 @@ enum MultiFileOpeningMode
 	/// Open each file in a separate window.
 	/// </summary>
 	InSeparateWindows,
+	/// <summary>
+	/// Open all files as a single side-by-side comparison.
+	/// </summary>
+	CompareImages,
 }
