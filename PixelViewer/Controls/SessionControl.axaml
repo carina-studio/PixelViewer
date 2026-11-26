@@ -540,20 +540,14 @@
 				</ScrollViewer>
 			</Border>
 
-			<!-- Splitter -->
-			<GridSplitter Background="{x:Static Brushes.Transparent}"
-			              BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
-			              BorderThickness="1,0,0,0"
-			              Classes="GridSplitter_Vertical"
-			              DragCompleted="OnHistogramsPanelSplitterDragCompleted"
-			              DragStarted="OnHistogramsPanelSplitterDragStarted"
-			              Grid.Column="1"
-			              Grid.RowSpan="3"
-			              IsVisible="{Binding IsHistogramsVisible}"
-			              ZIndex="1"/>
+			<!-- Background of image viewer and bottom panel -->
+			<Border Background="{DynamicResource Brush/WorkingArea.Background}"
+			        Grid.Column="1"
+			        Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
+			        Grid.RowSpan="3"/>
 
 			<!-- Image viewer -->
-			<Grid Name="imageViewerGrid" Background="{DynamicResource Brush/WorkingArea.Background}"
+			<Grid Name="imageViewerGrid" Background="{x:Static Brushes.Transparent}"
 			      DragDrop.AllowDrop="True"
 			      Grid.Column="1"
 			      RowDefinitions="*,Auto">
@@ -758,23 +752,28 @@
 			        IsHitTestVisible="false"
 			        Margin="{Binding #root.ImageViewerShadowsMargin}"/>
 
-			<!-- Bottom panel -->
-			<Border BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
-			        BorderThickness="0,0,0,1"
-			        Grid.Column="1"
-			        Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
-			        Grid.Row="1"
-			        IsHitTestVisible="False"
-			        IsVisible="{Binding #bottomPanelContainer.IsVisible}"/>
+			<!-- Splitter of histograms, declared after the image viewer so that it is drawn over it -->
 			<GridSplitter Background="{x:Static Brushes.Transparent}"
+			              BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
+			              BorderThickness="1,0,0,0"
+			              Classes="GridSplitter_Vertical"
+			              DragCompleted="OnHistogramsPanelSplitterDragCompleted"
+			              DragStarted="OnHistogramsPanelSplitterDragStarted"
+			              Grid.Column="1"
+			              Grid.RowSpan="3"
+			              IsVisible="{Binding IsHistogramsVisible}"/>
+
+			<!-- Bottom panel, the splitter is declared after the splitter of histograms so that it is drawn over it -->
+			<GridSplitter Background="{x:Static Brushes.Transparent}"
+			              BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
+			              BorderThickness="0,0,0,1"
 			              Classes="GridSplitter_Horizontal"
 			              Grid.Column="1"
 			              Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
 			              Grid.Row="1"
 			              IsVisible="{Binding #bottomPanelContainer.IsVisible}"
-			              ResizeDirection="Rows"/>
+			              Margin="{StaticResource Thickness/SessionControl.BottomPanel.Splitter.Margin}"/>
 			<Panel Name="bottomPanelContainer"
-			       Background="{DynamicResource Brush/WorkingArea.Panel.Background}"
 			       Grid.Column="1"
 			       Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
 			       Grid.Row="2"

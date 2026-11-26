@@ -222,6 +222,7 @@
 		<sys:Double x:Key="Double/SessionControl.SidePanel.SeparatorSize">15</sys:Double>
 		<sys:Double x:Key="Double/SessionControl.StatusBar.FileActions.MaxWidth">500</sys:Double>
 		<Thickness x:Key="ExpanderContentPadding">5</Thickness>
+		<Thickness x:Key="Thickness/SessionControl.BottomPanel.Splitter.Margin">0,-4,0,0</Thickness>
 		<Thickness x:Key="Thickness/SessionControl.FilterParamsPopup.Padding">10</Thickness>
 		<Thickness x:Key="Thickness/SessionControl.FilterParamsSlider.SmallChangeButton.Margin.Decrease">0,0,5,0</Thickness>
 		<Thickness x:Key="Thickness/SessionControl.FilterParamsSlider.SmallChangeButton.Margin.Increase">5,0,0,0</Thickness>
