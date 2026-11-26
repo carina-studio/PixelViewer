@@ -115,6 +115,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	readonly ContextMenu alignToIntegerMenu;
 	Screen? attachedScreen;
 	Avalonia.Controls.Window? attachedWindow;
+	readonly Panel bottomPanelContainer;
+	readonly RowDefinition bottomPanelGridRow;
 	readonly ObservableCommandState<Session.SourceFileParam> canOpenSourceFile = new();
 	readonly ObservableCommandState<string> canSaveAsNewProfile = new();
 	readonly ObservableCommandState<Session.ImageSavingParams> canSaveFilteredImage = new();
@@ -270,6 +272,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			});
 		}
 		SetupFilterParamsSlider("blueColorAdjustment", ColorAdjustmentGroup);
+		this.bottomPanelContainer = this.Get<Panel>(nameof(bottomPanelContainer));
+		this.bottomPanelGridRow = this.Get<Grid>("workingAreaGrid").RowDefinitions[Grid.GetRow(this.bottomPanelContainer)];
 		SetupFilterParamsSlider("brightnessAdjustment", BrightnessAdjustmentGroup);
 		SetupSidePanelExpander("brightnessFilterParamsExpander", IsBrightnessFilterParamsExpandedKey);
 		this.alignToIntegerMenu = ((ContextMenu)this.Resources[nameof(alignToIntegerMenu)].AsNonNull()).Also(it =>
@@ -825,6 +829,11 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	public ICommand IncreaseSliderValueCommand { get; }
 
 
+	// Check whether the focus is in the bottom panel or not.
+	bool IsFocusedOnBottomPanel => this.attachedWindow?.FocusManager.GetFocusedElement() is Visual focusedVisual
+		&& (focusedVisual == this.bottomPanelContainer || this.bottomPanelContainer.IsVisualAncestorOf(focusedVisual));
+
+
 	/// <summary>
 	/// Check whether image viewer is scrollable in current state or not.
 	/// </summary>
@@ -984,6 +993,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		this.UpdateCanShowProgressBar();
 
 		// setup panels
+		this.UpdateBottomPanelState();
 		this.UpdateSidePanelState(session);
 		if (session.IsHistogramsVisible)
 		{
@@ -1517,9 +1527,10 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		if (e.Handled)
 			return;
 
-		// check focus
-		var isFocusedOnEditor = this.attachedWindow?.FocusManager.GetFocusedElement()?.Let(it => 
-			it is TextBox || it is NumericUpDown) ?? false;
+		// check focus, keys are left to the content of the bottom panel
+		var isFocusedOnBottomPanel = this.IsFocusedOnBottomPanel;
+		var isFocusedOnEditor = isFocusedOnBottomPanel || (this.attachedWindow?.FocusManager.GetFocusedElement()?.Let(it => 
+			it is TextBox || it is NumericUpDown) ?? false);
 
 		// get session
 		if (this.DataContext is not Session session)
@@ -1556,6 +1567,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					break;
 				case Key.O:
 				{
+					if (isFocusedOnBottomPanel && Platform.IsNotMacOS)
+						break;
 					_ = this.OpenSourceFile();
 					e.Handled = true;
 					break;
@@ -1585,6 +1598,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					}
 					break;
 				case Key.S:
+					if (isFocusedOnBottomPanel && Platform.IsNotMacOS)
+						break;
 					_ = this.SaveImage();
 					e.Handled = true;
 					break;
@@ -1607,7 +1622,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		var focusedElement = this.attachedWindow?.FocusManager.GetFocusedElement();
 		if (focusedElement is Visual focusedVisual)
 		{
-			if (focusedElement is TextBox || focusedElement is NumericUpDown)
+			if (focusedElement is TextBox || focusedElement is NumericUpDown || this.IsFocusedOnBottomPanel)
 			{
 				this.pressedKeys.Remove(e.Key);
 				return;
@@ -2674,6 +2689,14 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			this.Logger.LogWarning(ex, "Unable to get start location of file picker, directory: {directory}", directory);
 			return null;
 		}
+	}
+
+
+	// Update state of panel at bottom of image viewer.
+	void UpdateBottomPanelState()
+	{
+		this.bottomPanelGridRow.MinHeight = 0;
+		this.bottomPanelGridRow.Height = new GridLength(0, GridUnitType.Pixel);
 	}
 
 

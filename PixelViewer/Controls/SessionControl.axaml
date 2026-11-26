@@ -469,9 +469,17 @@
 				<ColumnDefinition Width="Auto"/>
 			</Grid.ColumnDefinitions>
 
+			<!-- Rows -->
+			<Grid.RowDefinitions>
+				<RowDefinition Height="*" MinHeight="{StaticResource Double/SessionControl.ImageViewer.MinHeight}"/>
+				<RowDefinition Height="Auto"/>
+				<RowDefinition Height="0"/>
+			</Grid.RowDefinitions>
+
 			<!-- Histograms -->
-			<Border Background="{DynamicResource Brush/WorkingArea.Background}" Grid.ColumnSpan="2"/>
+			<Border Background="{DynamicResource Brush/WorkingArea.Background}" Grid.ColumnSpan="2" Grid.RowSpan="3"/>
 			<Border Background="{DynamicResource Brush/WorkingArea.Panel.Background}"
+			        Grid.RowSpan="3"
 			        IsVisible="{Binding IsHistogramsVisible}">
 				<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 					<StackPanel Margin="{StaticResource Thickness/SessionControl.HistogramsPanel.Padding}">
@@ -540,6 +548,7 @@
 			              DragCompleted="OnHistogramsPanelSplitterDragCompleted"
 			              DragStarted="OnHistogramsPanelSplitterDragStarted"
 			              Grid.Column="1"
+			              Grid.RowSpan="3"
 			              IsVisible="{Binding IsHistogramsVisible}"
 			              ZIndex="1"/>
 
@@ -749,10 +758,33 @@
 			        IsHitTestVisible="false"
 			        Margin="{Binding #root.ImageViewerShadowsMargin}"/>
 
+			<!-- Bottom panel -->
+			<Border BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
+			        BorderThickness="0,0,0,1"
+			        Grid.Column="1"
+			        Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
+			        Grid.Row="1"
+			        IsHitTestVisible="False"
+			        IsVisible="{Binding #bottomPanelContainer.IsVisible}"/>
+			<GridSplitter Background="{x:Static Brushes.Transparent}"
+			              Classes="GridSplitter_Horizontal"
+			              Grid.Column="1"
+			              Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
+			              Grid.Row="1"
+			              IsVisible="{Binding #bottomPanelContainer.IsVisible}"
+			              ResizeDirection="Rows"/>
+			<Panel Name="bottomPanelContainer"
+			       Background="{DynamicResource Brush/WorkingArea.Panel.Background}"
+			       Grid.Column="1"
+			       Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
+			       Grid.Row="2"
+			       IsVisible="False"/>
+
 			<!-- Side panel -->
 			<Panel Name="sidePanelContainer" 
 			       Background="{DynamicResource Brush/WorkingArea.Panel.Background}" 
 			       Grid.Column="4" 
+			       Grid.RowSpan="3" 
 			       IsVisible="{asXaml:OrBindings 
 			                      {Binding IsFilterPanelVisible}, 
 			                      {Binding IsRenderingParametersPanelVisible}
@@ -1481,10 +1513,11 @@
 			              DragCompleted="OnSidePanelSplitterDragCompleted"
 			              DragStarted="OnSidePanelSplitterDragStarted"
 			              Grid.Column="3"
+			              Grid.RowSpan="3"
 			              IsVisible="{Binding #sidePanelContainer.IsVisible}"/>
 
 			<!-- Side panel toolbar -->
-			<Border Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="1,0,0,0" Grid.Column="5">
+			<Border Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="1,0,0,0" Grid.Column="5" Grid.RowSpan="3">
 				<StackPanel VerticalAlignment="Top">
 
 					<!-- Test -->
