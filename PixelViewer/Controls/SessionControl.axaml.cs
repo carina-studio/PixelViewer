@@ -2724,12 +2724,14 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		if (session.IsFilterPanelVisible || session.IsRenderingParametersPanelVisible)
 		{
 			Grid.SetColumnSpan(this.imageViewerGrid, 2);
+			Grid.SetColumnSpan(this.bottomPanelContainer, 1);
 			this.sidePanelColumn.MinWidth = Session.MinRenderingParametersPanelSize;
 			this.sidePanelColumn.Width = new GridLength(session.RenderingParametersPanelSize, GridUnitType.Pixel);
 		}
 		else
 		{
 			Grid.SetColumnSpan(this.imageViewerGrid, 4);
+			Grid.SetColumnSpan(this.bottomPanelContainer, 3);
 			this.sidePanelColumn.MinWidth = 0;
 			this.sidePanelColumn.Width = new GridLength(0, GridUnitType.Pixel);
 		}

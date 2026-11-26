@@ -752,7 +752,14 @@
 			        IsHitTestVisible="false"
 			        Margin="{Binding #root.ImageViewerShadowsMargin}"/>
 
-			<!-- Splitter of histograms, declared after the image viewer so that it is drawn over it -->
+			<!-- Bottom panel -->
+			<Panel Name="bottomPanelContainer"
+			       Grid.Column="2"
+			       Grid.ColumnSpan="3"
+			       Grid.Row="2"
+			       IsVisible="False"/>
+
+			<!-- Splitter of histograms, declared after the image viewer and bottom panel so that it is drawn over them -->
 			<GridSplitter Background="{x:Static Brushes.Transparent}"
 			              BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
 			              BorderThickness="1,0,0,0"
@@ -763,7 +770,7 @@
 			              Grid.RowSpan="3"
 			              IsVisible="{Binding IsHistogramsVisible}"/>
 
-			<!-- Bottom panel, the splitter is declared after the splitter of histograms so that it is drawn over it -->
+			<!-- Splitter of bottom panel, declared after the splitter of histograms so that it is drawn over it -->
 			<GridSplitter Background="{x:Static Brushes.Transparent}"
 			              BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
 			              BorderThickness="0,0,0,1"
@@ -773,11 +780,6 @@
 			              Grid.Row="1"
 			              IsVisible="{Binding #bottomPanelContainer.IsVisible}"
 			              Margin="{StaticResource Thickness/SessionControl.BottomPanel.Splitter.Margin}"/>
-			<Panel Name="bottomPanelContainer"
-			       Grid.Column="1"
-			       Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
-			       Grid.Row="2"
-			       IsVisible="False"/>
 
 			<!-- Side panel -->
 			<Panel Name="sidePanelContainer" 
