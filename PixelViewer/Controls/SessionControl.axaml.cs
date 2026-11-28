@@ -87,7 +87,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	static readonly StyledProperty<BitmapInterpolationMode> EffectiveRenderedImageInterpolationModeProperty = AvaloniaProperty.Register<SessionControl, BitmapInterpolationMode>(nameof(EffectiveRenderedImageInterpolationMode), BitmapInterpolationMode.None);
 	static readonly StyledProperty<bool> HideImageViewerScrollBarsAutomaticallyProperty = AvaloniaProperty.Register<SessionControl, bool>(nameof(HideImageViewerScrollBarsAutomatically), true);
 	static readonly Dictionary<int, Cursor> ImageDraggingCursors = new();
-	static readonly StyledProperty<Thickness> ImageViewerShadowsMarginProperty = AvaloniaProperty.Register<SessionControl, Thickness>(nameof(ImageViewerShadowsMargin), new Thickness(-100, 0, 0, 0));
 	static readonly SettingKey<bool> IsBrightnessFilterParamsExpandedKey = new("SessionControl.IsBrightnessFilterParamsExpanded", true);
 	static readonly SettingKey<bool> IsColorFilterParamsExpandedKey = new("SessionControl.IsColorFilterParamsExpanded", true);
 	static readonly SettingKey<bool> IsColorParamsExpandedKey = new("SessionControl.IsColorParamsExpanded", true);
@@ -177,7 +176,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	readonly ScheduledAction updateEffectiveRenderedImageIntModeAction;
 	readonly ScheduledAction updateImageCursorAction;
 	readonly ScheduledAction updateImageViewerScrollBarsAction;
-	readonly ScheduledAction updateImageViewerShadowMarginAction;
 	readonly ScheduledAction updateIsImageViewerScrollableAction;
 	readonly ScheduledAction updateSelectedImageDisplayPixelArgbStringAction;
 	readonly ScheduledAction updateSelectedImageDisplayPixelBoundsAction;
@@ -422,7 +420,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			}
 		});
 		var workingAreaColumnDefs = this.Get<Grid>("workingAreaGrid").ColumnDefinitions;
-		this.histogramsPanelColumn = workingAreaColumnDefs.First().Also(column =>
+		this.histogramsPanelColumn = workingAreaColumnDefs[1].Also(column =>
 		{
 			column.GetObservable(ColumnDefinition.WidthProperty).Subscribe(new Observer<GridLength>(_ =>
 			{
@@ -430,7 +428,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					session.HistogramsPanelSize = column.Width.Value;
 			}));
 		});
-		this.sidePanelColumn = workingAreaColumnDefs[4].Also(column =>
+		this.sidePanelColumn = workingAreaColumnDefs[5].Also(column =>
 		{
 			column.GetObservable(ColumnDefinition.WidthProperty).Subscribe(new Observer<GridLength>(_ =>
 			{
@@ -600,12 +598,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 				: ScrollBarVisibility.Disabled;
 			this.imageScrollViewer.HorizontalScrollBarVisibility = scrollBarVisibility;
 			this.imageScrollViewer.VerticalScrollBarVisibility = scrollBarVisibility;
-		});
-		this.updateImageViewerShadowMarginAction = new(() =>
-		{
-			var session = this.DataContext as Session;
-			var leftMargin = session?.IsHistogramsVisible == true ? 0 : -100;
-			this.SetValue(ImageViewerShadowsMarginProperty, new(leftMargin, 0, 0, 0));
 		});
 		this.updateIsImageViewerScrollableAction = new(() =>
 		{
@@ -803,12 +795,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	/// Hide scroll bars of image viewer automatically.
 	/// </summary>
 	public bool HideImageViewerScrollBarsAutomatically => this.GetValue(HideImageViewerScrollBarsAutomaticallyProperty);
-
-
-	/// <summary>
-	/// Margin of shadows of image viewer.
-	/// </summary>
-	public Thickness ImageViewerShadowsMargin => this.GetValue(ImageViewerShadowsMarginProperty);
 
 
 	// Increase value of given slider.
@@ -1013,7 +999,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		// update state
 		this.ReportImageViewportSize();
 		this.ReportScreenPixelDensity();
-		this.updateImageViewerShadowMarginAction.Schedule();
 		this.updateSelectedImageDisplayPixelArgbStringAction.Schedule();
 		this.updateSelectedImageDisplayPixelBoundsAction.Schedule();
 		this.updateStatusBarStateAction.Schedule();
@@ -1846,7 +1831,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					this.histogramsPanelColumn.MinWidth = 0;
 					this.histogramsPanelColumn.Width = new GridLength(0, GridUnitType.Pixel);
 				}
-				this.updateImageViewerShadowMarginAction.Schedule();
 				break;
 			case nameof(Session.IsProcessingImage):
 				this.UpdateCanShowProgressBar();

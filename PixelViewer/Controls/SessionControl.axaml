@@ -288,17 +288,6 @@
 						<!-- Separator -->
 						<Separator asControls:ToolbarElement.Role="Separator"/>
 
-						<!-- Histograms -->
-						<ToggleButton Name="histogramsButton" IsChecked="{Binding IsHistogramsVisible, Mode=TwoWay}" asControls:ToolbarElement.Role="Button" ToolTip.Tip="{asXaml:StringResource SessionControl.Histograms}">
-							<Panel>
-								<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.Histogram}" IsVisible="{Binding !$parent[ToggleButton].IsChecked}"/>
-								<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.Histogram.Light}" IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
-							</Panel>
-						</ToggleButton>
-
-						<!-- Separator -->
-						<Separator asControls:ToolbarElement.Role="Separator"/>
-
 						<!-- Frame navigation -->
 						<StackPanel Orientation="Horizontal">
 
@@ -461,6 +450,7 @@
 
 			<!-- Columns -->
 			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="Auto"/>
 				<ColumnDefinition MaxWidth="{x:Static appViewModels:Session.MaxHistogramsPanelSize}" Width="0"/>
 				<ColumnDefinition Width="Auto"/>
 				<ColumnDefinition Width="*"/>
@@ -476,9 +466,25 @@
 				<RowDefinition Height="0"/>
 			</Grid.RowDefinitions>
 
+			<!-- Left panel toolbar -->
+			<Border Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="0,0,1,0" Grid.RowSpan="3">
+				<StackPanel VerticalAlignment="Top">
+
+					<!-- Histograms -->
+					<ToggleButton Name="histogramsButton" IsChecked="{Binding IsHistogramsVisible, Mode=TwoWay}" asControls:ToolbarElement.Role="Button" ToolTip.Tip="{asXaml:StringResource SessionControl.Histograms}">
+						<Panel>
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.Histogram}" IsVisible="{Binding !$parent[ToggleButton].IsChecked}"/>
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.Histogram.Light}" IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
+						</Panel>
+					</ToggleButton>
+
+				</StackPanel>
+			</Border>
+
 			<!-- Histograms -->
-			<Border Background="{DynamicResource Brush/WorkingArea.Background}" Grid.ColumnSpan="2" Grid.RowSpan="3"/>
+			<Border Background="{DynamicResource Brush/WorkingArea.Background}" Grid.Column="1" Grid.ColumnSpan="2" Grid.RowSpan="3"/>
 			<Border Background="{DynamicResource Brush/WorkingArea.Panel.Background}"
+			        Grid.Column="1"
 			        Grid.RowSpan="3"
 			        IsVisible="{Binding IsHistogramsVisible}">
 				<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -542,14 +548,14 @@
 
 			<!-- Background of image viewer and bottom panel -->
 			<Border Background="{DynamicResource Brush/WorkingArea.Background}"
-			        Grid.Column="1"
+			        Grid.Column="2"
 			        Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
 			        Grid.RowSpan="3"/>
 
 			<!-- Image viewer -->
 			<Grid Name="imageViewerGrid" Background="{x:Static Brushes.Transparent}"
 			      DragDrop.AllowDrop="True"
-			      Grid.Column="1"
+			      Grid.Column="2"
 			      RowDefinitions="*,Auto">
 
 				<!-- Image -->
@@ -747,14 +753,13 @@
 			
 			<!-- Shadow -->
 			<Border BoxShadow="{DynamicResource BoxShadows/Shadow.Inner.Light}"
-			        Grid.Column="1"
+			        Grid.Column="2"
 			        Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
-			        IsHitTestVisible="false"
-			        Margin="{Binding #root.ImageViewerShadowsMargin}"/>
+			        IsHitTestVisible="false"/>
 
 			<!-- Bottom panel -->
 			<Panel Name="bottomPanelContainer"
-			       Grid.Column="2"
+			       Grid.Column="3"
 			       Grid.ColumnSpan="3"
 			       Grid.Row="2"
 			       IsVisible="False"/>
@@ -766,7 +771,7 @@
 			              Classes="GridSplitter_Vertical"
 			              DragCompleted="OnHistogramsPanelSplitterDragCompleted"
 			              DragStarted="OnHistogramsPanelSplitterDragStarted"
-			              Grid.Column="1"
+			              Grid.Column="2"
 			              Grid.RowSpan="3"
 			              IsVisible="{Binding IsHistogramsVisible}"/>
 
@@ -775,7 +780,7 @@
 			              BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
 			              BorderThickness="0,0,0,1"
 			              Classes="GridSplitter_Horizontal"
-			              Grid.Column="1"
+			              Grid.Column="2"
 			              Grid.ColumnSpan="{Binding #imageViewerGrid.(Grid.ColumnSpan)}"
 			              Grid.Row="1"
 			              IsVisible="{Binding #bottomPanelContainer.IsVisible}"
@@ -784,7 +789,7 @@
 			<!-- Side panel -->
 			<Panel Name="sidePanelContainer" 
 			       Background="{DynamicResource Brush/WorkingArea.Panel.Background}" 
-			       Grid.Column="4" 
+			       Grid.Column="5" 
 			       Grid.RowSpan="3" 
 			       IsVisible="{asXaml:OrBindings 
 			                      {Binding IsFilterPanelVisible}, 
@@ -1513,12 +1518,12 @@
 			              Classes="GridSplitter_Vertical"
 			              DragCompleted="OnSidePanelSplitterDragCompleted"
 			              DragStarted="OnSidePanelSplitterDragStarted"
-			              Grid.Column="3"
+			              Grid.Column="4"
 			              Grid.RowSpan="3"
 			              IsVisible="{Binding #sidePanelContainer.IsVisible}"/>
 
 			<!-- Side panel toolbar -->
-			<Border Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="1,0,0,0" Grid.Column="5" Grid.RowSpan="3">
+			<Border Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="1,0,0,0" Grid.Column="6" Grid.RowSpan="3">
 				<StackPanel VerticalAlignment="Top">
 
 					<!-- Test -->
