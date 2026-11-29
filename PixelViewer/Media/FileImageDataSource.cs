@@ -31,7 +31,7 @@ namespace Carina.PixelViewer.Media
 				this.Logger = app.LoggerFactory.CreateLogger(nameof(FileImageDataSource));
 				this.Logger.LogDebug("Create source of '{fileName}'", fileName);
 				this.ReleasedCallbacks = new(this.Logger);
-				this.BaseStream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read);
+				this.BaseStream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
 				this.DeleteWhenReleasing = deleteWhenReleasing;
 			}
 
@@ -173,7 +173,7 @@ namespace Carina.PixelViewer.Media
 				FileStream? fileStream;
 				try
                 {
-					fileStream = new FileStream(this.FileName, FileMode.Open, FileAccess.Read, FileShare.Read);
+					fileStream = new FileStream(this.FileName, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
 				}
 				catch
                 {
