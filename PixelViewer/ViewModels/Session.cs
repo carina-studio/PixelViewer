@@ -532,7 +532,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	/// <summary>
 	/// Property of <see cref="HistogramsPanelSize"/>.
 	/// </summary>
-	public static readonly ObservableProperty<double> HistogramsPanelSizeProp = ObservableProperty.Register<Session, double>(nameof(HistogramsPanelSize), 170,
+	public static readonly ObservableProperty<double> HistogramsPanelSizeProp = ObservableProperty.Register<Session, double>(nameof(HistogramsPanelSize), 240,
 		coerce: (_, it) =>
 		{
 			if (it >= MaxHistogramsPanelSize)
