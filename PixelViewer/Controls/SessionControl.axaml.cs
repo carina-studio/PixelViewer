@@ -32,6 +32,7 @@ using Key = Avalonia.Input.Key;
 using KeyEventArgs = Avalonia.Input.KeyEventArgs;
 using Microsoft.Extensions.Logging;
 using MouseButton = Avalonia.Input.MouseButton;
+using PathEqualityComparer = CarinaStudio.IO.PathEqualityComparer;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -2055,13 +2056,20 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		// single file
 		if (fileNames.Count == 1)
 		{
-			if (preferNewSession
+			// select session to open file in
+			var singleFileWorkspace = preferNewSession
 				&& this.Settings.GetValueOrDefault(SettingKeys.CreateNewSessionForDragDropFile)
 				&& session.IsSourceOpened
-				&& session.Owner is Workspace singleFileWorkspace)
-			{
+				? session.Owner as Workspace
+				: null;
+
+			// skip opening the file which is already opened in current session
+			if (singleFileWorkspace is null && PathEqualityComparer.Default.Equals(session.SourceFileName, fileNames[0]))
+				return;
+
+			// open file
+			if (singleFileWorkspace is not null)
 				singleFileWorkspace.CreateAndAttachSession(new Session.SourceFileParam { FileName = fileNames[0] });
-			}
 			else
 				this.OpenSourceFile(fileNames[0]);
 			return;
