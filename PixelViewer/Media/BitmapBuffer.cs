@@ -12,10 +12,10 @@ namespace Carina.PixelViewer.Media
 		class HolderImpl : BaseResourceHolder
 		{
 			// Fields.
-			public readonly byte[] Array;
 			public ColorSpace ColorSpace;
 			public readonly BitmapFormat Format;
 			public readonly int Height;
+			public readonly NativeMemoryManager MemoryManager;
 			public readonly int RowBytes;
 			public readonly int Width;
 
@@ -27,12 +27,11 @@ namespace Carina.PixelViewer.Media
 				this.Width = width;
 				this.Height = height;
 				this.RowBytes = format.CalculateRowBytes(width);
-				this.Array = new byte[this.RowBytes * height];
+				this.MemoryManager = new NativeMemoryManager(this.RowBytes * height);
 			}
 
 			// Release.
-			protected override void Release()
-			{ }
+			protected override void Release() => ((IDisposable)this.MemoryManager).Dispose();
 		}
 
 
@@ -53,14 +52,14 @@ namespace Carina.PixelViewer.Media
 				throw new ArgumentOutOfRangeException(nameof(width));
 			if (height <= 0)
 				throw new ArgumentOutOfRangeException(nameof(height));
-			this.memory = new Memory<byte>(this.GetResourceHolder<HolderImpl>().Array);
+			this.memory = this.GetResourceHolder<HolderImpl>().MemoryManager.Memory;
 		}
 
 
 		// Constructor.
 		BitmapBuffer(HolderImpl holder) : base(holder)
 		{
-			this.memory = new Memory<byte>(holder.Array);
+			this.memory = holder.MemoryManager.Memory;
 		}
 
 

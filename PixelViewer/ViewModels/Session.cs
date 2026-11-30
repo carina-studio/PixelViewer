@@ -262,13 +262,14 @@ class Session : ViewModel<IAppSuiteApplication>
 	class WorkingBuffer : BaseDisposable
 	{
 		// Fields.
+		readonly NativeMemoryManager memoryManager;
 		readonly IDisposable memoryUsageToken;
 		readonly Session session;
 
 		// Constructor.
-		WorkingBuffer(Session session, IDisposable memoryUsageToken, byte[] buffer)
+		WorkingBuffer(Session session, IDisposable memoryUsageToken, NativeMemoryManager memoryManager)
 		{
-			this.Buffer = buffer;
+			this.memoryManager = memoryManager;
 			this.memoryUsageToken = memoryUsageToken;
 			this.session = session;
 		}
@@ -284,7 +285,7 @@ class Session : ViewModel<IAppSuiteApplication>
 			}
 			try
 			{
-				return new WorkingBuffer(session, memoryUsageToken, new byte[size]);
+				return new WorkingBuffer(session, memoryUsageToken, new NativeMemoryManager(size));
 			}
 			catch
 			{
@@ -294,11 +295,15 @@ class Session : ViewModel<IAppSuiteApplication>
 		}
 
 		// Buffer to be used by the algorithm.
-		public readonly byte[] Buffer;
+		public Memory<byte> Buffer => this.memoryManager.Memory;
 
 		/// <inheritdoc/>
 		protected override void Dispose(bool disposing)
 		{
+			// free buffer
+			((IDisposable)this.memoryManager).Dispose();
+
+			// release memory usage
 			if (this.session.CheckAccess())
 				this.memoryUsageToken.Dispose();
 			else
