@@ -6660,6 +6660,7 @@ class Session : ViewModel<IAppSuiteApplication>
 		var highlightAdjustment = 0.0;
 		var isGrayscaleFilterEnabled = false;
 		var redColorAdjustment = 0.0;
+		var saturationAdjustment = 0.0;
 		var shadowAdjustment = 0.0;
 		var tintAdjustment = 0.0;
 		var vibranceAdjustment = 0.0;
@@ -6678,6 +6679,8 @@ class Session : ViewModel<IAppSuiteApplication>
 			isGrayscaleFilterEnabled = jsonProperty.ValueKind != JsonValueKind.False;
 		if (savedState.TryGetProperty(nameof(RedColorAdjustment), out jsonProperty))
 			jsonProperty.TryGetDouble(out redColorAdjustment);
+		if (savedState.TryGetProperty(nameof(SaturationAdjustment), out jsonProperty))
+			jsonProperty.TryGetDouble(out saturationAdjustment);
 		if (savedState.TryGetProperty(nameof(ShadowAdjustment), out jsonProperty))
 			jsonProperty.TryGetDouble(out shadowAdjustment);
 		if (savedState.TryGetProperty(nameof(TintAdjustment), out jsonProperty))
@@ -6811,6 +6814,7 @@ class Session : ViewModel<IAppSuiteApplication>
 		this.SetValue(HighlightAdjustmentProp, highlightAdjustment);
 		this.SetValue(IsGrayscaleFilterEnabledProp, isGrayscaleFilterEnabled);
 		this.SetValue(RedColorAdjustmentProp, redColorAdjustment);
+		this.SetValue(SaturationAdjustmentProp, saturationAdjustment);
 		this.SetValue(ShadowAdjustmentProp, shadowAdjustment);
 		this.SetValue(TintAdjustmentProp, tintAdjustment);
 		this.SetValue(VibranceAdjustmentProp, vibranceAdjustment);
@@ -7293,6 +7297,8 @@ class Session : ViewModel<IAppSuiteApplication>
 			writer.WriteNumber(nameof(ContrastAdjustment), this.ContrastAdjustment);
 		if (this.HasHighlightAdjustment)
 			writer.WriteNumber(nameof(HighlightAdjustment), this.HighlightAdjustment);
+		if (this.HasSaturationAdjustment)
+			writer.WriteNumber(nameof(SaturationAdjustment), this.SaturationAdjustment);
 		if (this.HasShadowAdjustment)
 			writer.WriteNumber(nameof(ShadowAdjustment), this.ShadowAdjustment);
 		if (this.HasTintAdjustment)

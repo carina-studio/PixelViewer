@@ -1188,38 +1188,49 @@ namespace Carina.PixelViewer.Test.ViewModels
 				try
 				{
 					// set each parameter to its smallest step and reset it
-					var parameters = new (string Name, Action<double> Set, Func<double> Get, Func<bool> Has, ICommand Reset, bool IsSaved)[]
+					var parameters = new (string Name, Action<double> Set, Func<double> Get, Func<bool> Has, ICommand Reset)[]
 					{
-						(nameof(Session.BrightnessAdjustment), it => session.BrightnessAdjustment = it, () => session.BrightnessAdjustment, () => session.HasBrightnessAdjustment, session.ResetBrightnessAdjustmentCommand, true),
-						(nameof(Session.ContrastAdjustment), it => session.ContrastAdjustment = it, () => session.ContrastAdjustment, () => session.HasContrastAdjustment, session.ResetContrastAdjustmentCommand, true),
-						(nameof(Session.HighlightAdjustment), it => session.HighlightAdjustment = it, () => session.HighlightAdjustment, () => session.HasHighlightAdjustment, session.ResetHighlightAdjustmentCommand, true),
-						(nameof(Session.ShadowAdjustment), it => session.ShadowAdjustment = it, () => session.ShadowAdjustment, () => session.HasShadowAdjustment, session.ResetShadowAdjustmentCommand, true),
-						(nameof(Session.RedColorAdjustment), it => session.RedColorAdjustment = it, () => session.RedColorAdjustment, () => session.HasColorAdjustment, session.ResetColorAdjustmentCommand, true),
-						(nameof(Session.GreenColorAdjustment), it => session.GreenColorAdjustment = it, () => session.GreenColorAdjustment, () => session.HasColorAdjustment, session.ResetColorAdjustmentCommand, true),
-						(nameof(Session.BlueColorAdjustment), it => session.BlueColorAdjustment = it, () => session.BlueColorAdjustment, () => session.HasColorAdjustment, session.ResetColorAdjustmentCommand, true),
-						(nameof(Session.SaturationAdjustment), it => session.SaturationAdjustment = it, () => session.SaturationAdjustment, () => session.HasSaturationAdjustment, session.ResetSaturationAdjustmentCommand, false),
-						(nameof(Session.VibranceAdjustment), it => session.VibranceAdjustment = it, () => session.VibranceAdjustment, () => session.HasVibranceAdjustment, session.ResetVibranceAdjustmentCommand, true),
-						(nameof(Session.TintAdjustment), it => session.TintAdjustment = it, () => session.TintAdjustment, () => session.HasTintAdjustment, session.ResetTintAdjustmentCommand, true),
-						(nameof(Session.WarmthAdjustment), it => session.WarmthAdjustment = it, () => session.WarmthAdjustment, () => session.HasWarmthAdjustment, session.ResetWarmthAdjustmentCommand, true),
+						(nameof(Session.BrightnessAdjustment), it => session.BrightnessAdjustment = it, () => session.BrightnessAdjustment, () => session.HasBrightnessAdjustment, session.ResetBrightnessAdjustmentCommand),
+						(nameof(Session.ContrastAdjustment), it => session.ContrastAdjustment = it, () => session.ContrastAdjustment, () => session.HasContrastAdjustment, session.ResetContrastAdjustmentCommand),
+						(nameof(Session.HighlightAdjustment), it => session.HighlightAdjustment = it, () => session.HighlightAdjustment, () => session.HasHighlightAdjustment, session.ResetHighlightAdjustmentCommand),
+						(nameof(Session.ShadowAdjustment), it => session.ShadowAdjustment = it, () => session.ShadowAdjustment, () => session.HasShadowAdjustment, session.ResetShadowAdjustmentCommand),
+						(nameof(Session.RedColorAdjustment), it => session.RedColorAdjustment = it, () => session.RedColorAdjustment, () => session.HasColorAdjustment, session.ResetColorAdjustmentCommand),
+						(nameof(Session.GreenColorAdjustment), it => session.GreenColorAdjustment = it, () => session.GreenColorAdjustment, () => session.HasColorAdjustment, session.ResetColorAdjustmentCommand),
+						(nameof(Session.BlueColorAdjustment), it => session.BlueColorAdjustment = it, () => session.BlueColorAdjustment, () => session.HasColorAdjustment, session.ResetColorAdjustmentCommand),
+						(nameof(Session.SaturationAdjustment), it => session.SaturationAdjustment = it, () => session.SaturationAdjustment, () => session.HasSaturationAdjustment, session.ResetSaturationAdjustmentCommand),
+						(nameof(Session.VibranceAdjustment), it => session.VibranceAdjustment = it, () => session.VibranceAdjustment, () => session.HasVibranceAdjustment, session.ResetVibranceAdjustmentCommand),
+						(nameof(Session.TintAdjustment), it => session.TintAdjustment = it, () => session.TintAdjustment, () => session.HasTintAdjustment, session.ResetTintAdjustmentCommand),
+						(nameof(Session.WarmthAdjustment), it => session.WarmthAdjustment = it, () => session.WarmthAdjustment, () => session.HasWarmthAdjustment, session.ResetWarmthAdjustmentCommand),
 					};
-					foreach (var (name, set, get, has, reset, isSaved) in parameters)
+					foreach (var (name, set, get, has, reset) in parameters)
 					{
 						foreach (var value in new[] { 0.01, -0.01 })
 						{
 							set(value);
 							Assert.That(has(), Is.True, $"{name} of {value} should be reported as adjusted.");
 							Assert.That(reset.CanExecute(null), Is.True, $"{name} of {value} should be resettable.");
-							if (isSaved)
-								Assert.That(SaveState(session), Does.Contain($"\"{name}\""), $"{name} of {value} should be written to the saved state.");
+							Assert.That(SaveState(session), Does.Contain($"\"{name}\""), $"{name} of {value} should be written to the saved state.");
 							reset.Execute(null);
 							Assert.That(get(), Is.EqualTo(0), $"{name} of {value} should be reset.");
 							Assert.That(has(), Is.False, $"{name} should not be reported as adjusted after resetting.");
 						}
 					}
+
+					// restore all parameters from the saved state
+					foreach (var (_, set, _, _, _) in parameters)
+						set(0.01);
+					var savedState = SaveState(session);
+					foreach (var (_, set, _, _, _) in parameters)
+						set(0);
+					using (var document = JsonDocument.Parse(savedState))
+						await session.RestoreState(document.RootElement);
+					foreach (var (name, _, get, _, _) in parameters)
+						Assert.That(get(), Is.EqualTo(0.01), $"{name} should be restored from the saved state.");
 				}
 				finally
 				{
-					// close file
+					// reset filters and close file
+					session.ResetFiltersCommand.TryExecute();
 					session.ClearSourceCommand.Execute(null);
 					await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), false, 1000);
 					await DeleteFileAsync(filePath);
