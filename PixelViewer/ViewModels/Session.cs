@@ -3295,32 +3295,32 @@ class Session : ViewModel<IAppSuiteApplication>
 	}
 
 
-	// Toggle horizontal flip of rendered image.
+	// Flip the displayed image horizontally.
 	void FlipX()
 	{
 		if (!this.IsSourceOpened)
 			return;
-		this.SetValue(IsImageFlippedXProp, !this.GetValue(IsImageFlippedXProp));
+		this.ToggleImageFlipping(this.IsImageDisplaySizeSwapped ? IsImageFlippedYProp : IsImageFlippedXProp);
 	}
 
 
 	/// <summary>
-	/// Command for flipping rendered image horizontally.
+	/// Command for flipping the image horizontally as it is displayed, including its rotation.
 	/// </summary>
 	public ICommand FlipXCommand { get; }
 
 
-	// Toggle vertical flip of rendered image.
+	// Flip the displayed image vertically.
 	void FlipY()
 	{
 		if (!this.IsSourceOpened)
 			return;
-		this.SetValue(IsImageFlippedYProp, !this.GetValue(IsImageFlippedYProp));
+		this.ToggleImageFlipping(this.IsImageDisplaySizeSwapped ? IsImageFlippedXProp : IsImageFlippedYProp);
 	}
 
 
 	/// <summary>
-	/// Command for flipping rendered image vertically.
+	/// Command for flipping the image vertically as it is displayed, including its rotation.
 	/// </summary>
 	public ICommand FlipYCommand { get; }
 
@@ -3960,24 +3960,20 @@ class Session : ViewModel<IAppSuiteApplication>
 	}
 
 
-	/// <summary>
-	/// Get or set whether displayed image is mirrored horizontally.
-	/// </summary>
-	public bool IsImageFlippedX
-	{
-		get => this.GetValue(IsImageFlippedXProp);
-		set => this.SetValue(IsImageFlippedXProp, value);
-	}
+	// Check whether width and height of the displayed image are swapped by the rotation or not.
+	bool IsImageDisplaySizeSwapped => ((int)(this.GetValue(ImageDisplayRotationProp) + 0.5) % 180) != 0;
 
 
 	/// <summary>
-	/// Get or set whether displayed image is mirrored vertically.
+	/// Check whether displayed image is mirrored horizontally before applying the rotation or not.
 	/// </summary>
-	public bool IsImageFlippedY
-	{
-		get => this.GetValue(IsImageFlippedYProp);
-		set => this.SetValue(IsImageFlippedYProp, value);
-	}
+	public bool IsImageFlippedX => this.GetValue(IsImageFlippedXProp);
+
+
+	/// <summary>
+	/// Check whether displayed image is mirrored vertically before applying the rotation or not.
+	/// </summary>
+	public bool IsImageFlippedY => this.GetValue(IsImageFlippedYProp);
 
 
 	/// <summary>
@@ -7912,6 +7908,11 @@ class Session : ViewModel<IAppSuiteApplication>
 	/// Get title of session.
 	/// </summary>
 	public string? Title { get; private set; }
+
+
+	// Toggle the given flag of flipping.
+	void ToggleImageFlipping(ObservableProperty<bool> property) =>
+		this.SetValue(property, !this.GetValue(property));
 
 
 	/// <summary>

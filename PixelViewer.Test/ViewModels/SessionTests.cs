@@ -655,6 +655,78 @@ namespace Carina.PixelViewer.Test.ViewModels
 
 
 		/// <summary>
+		/// Test for flipping the image as it is displayed with each rotation and each combination of flips.
+		/// </summary>
+		[Test]
+		public void TestFlippingDisplayedImage()
+		{
+			var session = this.session ?? throw new AssertionException("No instance for testing.");
+			this.TestOnApplicationThread(async () =>
+			{
+				// cannot flip without source
+				Assert.That(session.FlipXCommand.CanExecute(null), Is.False, "Should not be able to flip horizontally without source.");
+				Assert.That(session.FlipYCommand.CanExecute(null), Is.False, "Should not be able to flip vertically without source.");
+
+				// open file
+				var filePath = await this.GenerateImageFileAsync("flipping.png", FileFormats.Png, 64, 48);
+				session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = filePath });
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot open source file.");
+				Assert.That(await this.WaitForRenderingAsync(session), Is.True, "Unable to complete first rendering.");
+
+				// flip with each rotation and each combination of flips
+				for (var rotation = 0; rotation < 360; rotation += 90)
+				{
+					Assert.That((int)(session.ImageDisplayRotation + 0.5), Is.EqualTo(rotation), "Image should be rotated.");
+					for (var i = 0; i < 4; ++i)
+					{
+						CheckFlipping(session.FlipXCommand, -1, 1);
+						CheckFlipping(session.FlipYCommand, 1, -1);
+
+						// move to the next combination
+						((i & 1) == 0 ? session.FlipXCommand : session.FlipYCommand).Execute(null);
+					}
+					session.RotateRightCommand.Execute(null);
+				}
+			});
+
+			// execute the command twice and check the displayed orientation
+			void CheckFlipping(ICommand command, int scaleX, int scaleY)
+			{
+				// flip
+				var rotation = session.ImageDisplayRotation;
+				var flips = (session.IsImageFlippedX, session.IsImageFlippedY);
+				var (m11, m12, m21, m22) = GetDisplayOrientation();
+				command.Execute(null);
+				Assert.That(GetDisplayOrientation(), Is.EqualTo((m11 * scaleX, m12 * scaleX, m21 * scaleY, m22 * scaleY)), $"Image should be flipped as it is displayed, rotation: {rotation}, flips: {flips}.");
+				Assert.That(session.ImageDisplayRotation, Is.EqualTo(rotation).Within(0.001), "Rotation should not be changed by flipping.");
+
+				// flip again
+				command.Execute(null);
+				Assert.That((session.IsImageFlippedX, session.IsImageFlippedY), Is.EqualTo(flips), $"Image should be restored by flipping twice, rotation: {rotation}.");
+				Assert.That(session.ImageDisplayRotation, Is.EqualTo(rotation).Within(0.001), "Rotation should not be changed by flipping twice.");
+			}
+
+			// get the 2x2 matrix in row-major order which maps the source to the displayed image, by flipping then rotating clockwise
+			(int, int, int, int) GetDisplayOrientation()
+			{
+				// get parameters
+				var (sin, cos) = (int)(session.ImageDisplayRotation + 0.5) switch
+				{
+					90 => (1, 0),
+					180 => (0, -1),
+					270 => (-1, 0),
+					_ => (0, 1),
+				};
+				var scaleX = session.IsImageFlippedX ? -1 : 1;
+				var scaleY = session.IsImageFlippedY ? -1 : 1;
+
+				// combine rotation and flips
+				return (cos * scaleX, -sin * scaleY, sin * scaleX, cos * scaleY);
+			}
+		}
+
+
+		/// <summary>
 		/// Test for reporting the lens shading defined by current profile, and for keeping whether it is applied or not in the saved state.
 		/// </summary>
 		[Test]

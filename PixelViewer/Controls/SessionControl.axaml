@@ -270,20 +270,14 @@
 						<Separator asControls:ToolbarElement.Role="Separator"/>
 
 						<!-- Flip-X -->
-						<ToggleButton Name="flipXButton" IsChecked="{Binding IsImageFlippedX, Mode=TwoWay}" IsEnabled="{Binding IsSourceOpened}" asControls:ToolbarElement.Role="Button" ToolTip.Tip="{asXaml:StringResource SessionControl.FlipX}">
-							<Panel>
-								<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.FlipX}" IsVisible="{Binding !$parent[ToggleButton].IsChecked}"/>
-								<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.FlipX.Light}" IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
-							</Panel>
-						</ToggleButton>
+						<Button Name="flipXButton" Command="{Binding FlipXCommand}" asControls:ToolbarElement.Role="Button" ToolTip.Tip="{asXaml:StringResource SessionControl.FlipX}">
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.FlipX}"/>
+						</Button>
 
 						<!-- Flip-Y -->
-						<ToggleButton Name="flipYButton" IsChecked="{Binding IsImageFlippedY, Mode=TwoWay}" IsEnabled="{Binding IsSourceOpened}" asControls:ToolbarElement.Role="Button" ToolTip.Tip="{asXaml:StringResource SessionControl.FlipY}">
-							<Panel>
-								<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.FlipY}" IsVisible="{Binding !$parent[ToggleButton].IsChecked}"/>
-								<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.FlipY.Light}" IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
-							</Panel>
-						</ToggleButton>
+						<Button Name="flipYButton" Command="{Binding FlipYCommand}" asControls:ToolbarElement.Role="Button" ToolTip.Tip="{asXaml:StringResource SessionControl.FlipY}">
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.FlipY}"/>
+						</Button>
 
 						<!-- Separator -->
 						<Separator asControls:ToolbarElement.Role="Separator"/>

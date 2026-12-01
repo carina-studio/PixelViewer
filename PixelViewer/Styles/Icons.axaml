@@ -110,14 +110,8 @@
 	<DrawingImage x:Key="Image/Icon.FlipX">
 		<GeometryDrawing Brush="{DynamicResource Brush/Icon}" Geometry="{StaticResource Geometry/Icon.FlipX}"/>
 	</DrawingImage>
-	<DrawingImage x:Key="Image/Icon.FlipX.Light">
-		<GeometryDrawing Brush="{DynamicResource Brush/Icon.Light}" Geometry="{StaticResource Geometry/Icon.FlipX}"/>
-	</DrawingImage>
 	<DrawingImage x:Key="Image/Icon.FlipY">
 		<GeometryDrawing Brush="{DynamicResource Brush/Icon}" Geometry="{StaticResource Geometry/Icon.FlipY}"/>
-	</DrawingImage>
-	<DrawingImage x:Key="Image/Icon.FlipY.Light">
-		<GeometryDrawing Brush="{DynamicResource Brush/Icon.Light}" Geometry="{StaticResource Geometry/Icon.FlipY}"/>
 	</DrawingImage>
 	<DrawingImage x:Key="Image/Icon.Histogram">
 		<GeometryDrawing Brush="{DynamicResource Brush/Icon}" Geometry="{StaticResource Geometry/Icon.Histogram}"/>
