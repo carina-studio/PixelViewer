@@ -510,7 +510,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 				var image = session.RenderedImage;
 				if (image != null)
 				{
-					var displaySize = session.ImageDisplaySize;
+					// compare in pixels of screen, the bitmap is in 96 DPI so its size is in pixels
+					var displaySize = session.ImageDisplaySize * session.ScreenPixelDensity;
 					if (session.HasQuarterSizeRenderedImage 
 						&& image.Size.Width >= displaySize.Width * 2 
 						&& image.Size.Height >= displaySize.Height * 2)
@@ -555,7 +556,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 				}
 				if (image is not null)
 				{
-					var displaySize = session.ImageDisplaySize;
+					// compare in pixels of screen, the bitmap is in 96 DPI so its size is in pixels
+					var displaySize = session.ImageDisplaySize * session.ScreenPixelDensity;
 					if (image.Size.Width - 1 > displaySize.Width || image.Size.Height - 1 > displaySize.Height)
 						this.SetValue(EffectiveRenderedImageInterpolationModeProperty, BitmapInterpolationMode.HighQuality);
 					else
@@ -1807,8 +1809,9 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					}
 				}
 
-				// schedule dependent updates
+				// schedule dependent updates, the image to be shown also depends on the size because the size changes without zooming when fitting to viewport or moving to another screen
 				this.updateSelectedImageDisplayPixelBoundsAction.Schedule();
+				this.updateEffectiveRenderedImageAction.Schedule();
 				this.updateEffectiveRenderedImageIntModeAction.Schedule();
 				break;
 			}
