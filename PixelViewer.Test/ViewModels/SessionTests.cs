@@ -1,3 +1,4 @@
+using Avalonia;
 using Carina.PixelViewer.Media;
 using Carina.PixelViewer.Media.ImageEncoders;
 using Carina.PixelViewer.Media.ImageFilters;
@@ -651,6 +652,50 @@ namespace Carina.PixelViewer.Test.ViewModels
 				}
 				return false;
 			}
+		}
+
+
+		/// <summary>
+		/// Test for the size of the final image, which follows the region left by the insets and the rotation.
+		/// </summary>
+		[Test]
+		public void TestFinalImageSize()
+		{
+			var session = this.session ?? throw new AssertionException("No instance for testing.");
+			this.TestOnApplicationThread(async () =>
+			{
+				// no size without source
+				Assert.That(session.FinalImageSize, Is.EqualTo(PixelSize.Empty), "There should be no final image without source.");
+
+				// open file and render it by a format of single plane
+				var filePath = this.GenerateSourceFile();
+				session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = filePath });
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot open source file.");
+				Assert.That(await this.WaitForRenderingAsync(session), Is.True, "Unable to complete first rendering.");
+				ImageRenderers.TryFindByFormatName("L8", out var l8Renderer);
+				session.ImageRenderer = l8Renderer.AsNonNull();
+				session.ImageWidth = 64;
+				session.ImageHeight = 48;
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.FinalImageSize), new PixelSize(64, 48), 5000), Is.True, "Final image should be the whole image.");
+
+				// take in the edges
+				session.SourceInsets = new PixelInsets(4, 3, 10, 5);
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.FinalImageSize), new PixelSize(50, 40), 5000), Is.True, "Final image should be the region left by the insets.");
+
+				// rotate and flip
+				session.RotateRightCommand.Execute(null);
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.FinalImageSize), new PixelSize(40, 50), 1000), Is.True, "Dimensions of final image should be swapped by rotating sideways.");
+				session.FlipXCommand.Execute(null);
+				session.FlipYCommand.Execute(null);
+				Assert.That(session.FinalImageSize, Is.EqualTo(new PixelSize(40, 50)), "Final image should not be changed by flipping.");
+				session.RotateRightCommand.Execute(null);
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.FinalImageSize), new PixelSize(50, 40), 1000), Is.True, "Dimensions of final image should be restored by rotating upside down.");
+
+				// close source
+				session.SourceInsets = PixelInsets.Empty;
+				session.ClearSourceCommand.Execute(null);
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.FinalImageSize), PixelSize.Empty, 1000), Is.True, "Final image should be cleared after closing source.");
+			});
 		}
 
 

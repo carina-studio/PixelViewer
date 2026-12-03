@@ -1593,6 +1593,12 @@
 							<Separator asControls:StatusBarElement.Role="Separator"/>
 						</StackPanel>
 
+						<!-- Final image size -->
+						<StackPanel IsVisible="{asXaml:AndBindings {Binding IsSourceOpened}, {Binding !IsOpeningSource}, {Binding FinalImageSize, Converter={x:Static aConverters:ObjectConverters.NotEqual}, ConverterParameter={x:Static PixelSize.Empty}}}" Orientation="Horizontal">
+							<abControls:FormattedTextBlock Arg1="{Binding FinalImageSize.Width}" Arg2="{Binding FinalImageSize.Height}" Format="{asXaml:StringResource SessionControl.FinalImageSize.Format}" asControls:StatusBarElement.Role="Label"/>
+							<Separator asControls:StatusBarElement.Role="Separator"/>
+						</StackPanel>
+
 						<!-- File actions -->
 						<StackPanel Orientation="Horizontal">
 							<TextBlock IsVisible="{Binding !IsSourceOpened}" asControls:StatusBarElement.Role="Label" Text="{asXaml:StringResource SessionControl.NoSourceFileOpened}"/>

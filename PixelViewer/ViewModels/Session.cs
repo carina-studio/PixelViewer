@@ -407,6 +407,10 @@ class Session : ViewModel<IAppSuiteApplication>
 	/// </summary>
 	public static readonly ObservableProperty<DemosaicingAlgorithm> DemosaicingAlgorithmProp = ObservableProperty.Register<Session, DemosaicingAlgorithm>(nameof(DemosaicingAlgorithm), Media.Demosaicing.DemosaicingAlgorithms.Default, coerce: (session, it) => it.IsBayerPatternSupported(session.BayerPattern) ? it : session.SelectDefaultDemosaicingAlgorithm(session.BayerPattern));
 	/// <summary>
+	/// Property of <see cref="FinalImageSize"/>.
+	/// </summary>
+	public static readonly ObservableProperty<PixelSize> FinalImageSizeProp = ObservableProperty.Register<Session, PixelSize>(nameof(FinalImageSize));
+	/// <summary>
 	/// Property of <see cref="FitImageToViewport"/>.
 	/// </summary>
 	public static readonly ObservableProperty<bool> FitImageToViewportProp = ObservableProperty.Register<Session, bool>(nameof(FitImageToViewport), true);
@@ -1209,28 +1213,16 @@ class Session : ViewModel<IAppSuiteApplication>
 				return;
 			
 			// get original image size, which is the size of region of source image to be shown by the placeholder before rendering any image
-			var image = this.GetValue(RenderedImageProp);
-			double imageWidth;
-			double imageHeight;
-			if (image is not null)
-			{
-				imageWidth = image.Size.Width;
-				imageHeight = image.Size.Height;
-			}
-			else if (this.GetValue(IsSourceOpenedProp) && !this.GetValue(IsOpeningSourceProp))
-			{
-				CheckSourceInsets(this.GetValue(SourceInsetsProp), this.GetValue(ImageWidthProp), this.GetValue(ImageHeightProp), out var region);
-				imageWidth = region.Width;
-				imageHeight = region.Height;
-			}
-			else
+			var displayedImageSize = this.GetDisplayedImageSize();
+			this.UpdateFinalImageSize();
+			if (displayedImageSize is not { } imageSize)
 			{
 				this.ResetValue(ImageDisplaySizeProp);
 				return;
 			}
 			var screenPixelDensity = this.GetValue(ScreenPixelDensityProp);
-			imageWidth /= screenPixelDensity;
-			imageHeight /= screenPixelDensity;
+			var imageWidth = imageSize.Width / screenPixelDensity;
+			var imageHeight = imageSize.Height / screenPixelDensity;
 
 			// calculate display size
 			double scale;
@@ -3286,6 +3278,12 @@ class Session : ViewModel<IAppSuiteApplication>
 
 
 	/// <summary>
+	/// Get size of the final image in pixels, which is the image shown in the orientation it is displayed in, or an empty size if there is no image to be shown.
+	/// </summary>
+	public PixelSize FinalImageSize => this.GetValue(FinalImageSizeProp);
+
+
+	/// <summary>
 	/// Get or set whether rendered image should be fitted into viewport or not.
 	/// </summary>
 	public bool FitImageToViewport
@@ -3441,6 +3439,21 @@ class Session : ViewModel<IAppSuiteApplication>
 		return GetFirstWord(manufacturer).Equals(GetFirstWord(model), StringComparison.OrdinalIgnoreCase)
 			? model
 			: $"{manufacturer} {model}";
+	}
+
+
+	// Get size of the image being displayed, which is the size of region of source image to be shown by the placeholder before rendering any image, or null if there is no image.
+	PixelSize? GetDisplayedImageSize()
+	{
+		// use the rendered image
+		if (this.GetValue(RenderedImageProp) is { } image)
+			return new PixelSize((int)(image.Size.Width + 0.5), (int)(image.Size.Height + 0.5));
+
+		// use the region of source image
+		if (!this.GetValue(IsSourceOpenedProp) || this.GetValue(IsOpeningSourceProp))
+			return null;
+		CheckSourceInsets(this.GetValue(SourceInsetsProp), this.GetValue(ImageWidthProp), this.GetValue(ImageHeightProp), out var region);
+		return region.Width > 0 && region.Height > 0 ? region.Size : null;
 	}
 
 
@@ -4340,6 +4353,8 @@ class Session : ViewModel<IAppSuiteApplication>
 			this.PersistentState.SetValue(LatestHistogramsPanelSize, (int)(this.HistogramsPanelSize + 0.5));
 		else if (property == HistogramsProp)
 			this.SetValue(HasHistogramsProp, newValue is not null);
+		else if (property == ImageDisplayRotationProp)
+			this.UpdateFinalImageSize();
 		else if (property == ImageRendererProp)
 		{
 			// detach from previous renderer, its format may be swapped when user edits it
@@ -8011,6 +8026,23 @@ class Session : ViewModel<IAppSuiteApplication>
 			}
 			++index;
 		}
+	}
+
+
+	// Update FinalImageSize by the size of region of source image to be shown and the orientation it is displayed in.
+	void UpdateFinalImageSize()
+	{
+		// check state
+		if (this.IsDisposed)
+			return;
+		if (this.GetDisplayedImageSize() is not { } size)
+		{
+			this.ResetValue(FinalImageSizeProp);
+			return;
+		}
+
+		// swap the dimensions if the image is rotated sideways
+		this.SetValue(FinalImageSizeProp, this.IsImageDisplaySizeSwapped ? new PixelSize(size.Height, size.Width) : size);
 	}
 
 

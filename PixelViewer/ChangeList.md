@@ -17,7 +17,7 @@
 + Added auto brightness adjustment.
 + Added support for temporarily showing the image without filters.
 + Added `ProPhoto RGB` color space.
-+ Added support for showing color depth of image on the status bar.
++ Added support for showing color depth and dimensions of image on the status bar.
 
 ## Improvement
 + Improved the overall performance of the user interface.
