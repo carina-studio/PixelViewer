@@ -38,7 +38,7 @@
 						</MenuItem>
 						<MenuItem Command="{Binding #window.ResetSessionTitleCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/MainWindow.ResetSessionTitle}" IsEnabled="{Binding CustomTitle, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}"/>
 						<Separator/>
-						<MenuItem Command="{Binding #window.DuplicateSessionCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/MainWindow.DuplicateSession}" IsEnabled="{Binding IsSourceOpened}">
+						<MenuItem Command="{Binding #window.DuplicateSessionCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/MainWindow.DuplicateSession}" InputGesture="{OnPlatform Default='Ctrl+Shift+D', macOS='Cmd+D'}" IsEnabled="{Binding IsSourceOpened}">
 							<MenuItem.Icon>
 								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.Duplicate.Outline}"/>
 							</MenuItem.Icon>
@@ -59,7 +59,7 @@
 							</MenuItem.Icon>
 						</MenuItem>
 						<Separator/>
-						<MenuItem Command="{Binding #window.CloseMainTabItemCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.CloseTab}" InputGesture="Ctrl+W">
+						<MenuItem Command="{Binding #window.CloseMainTabItemCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.CloseTab}" InputGesture="{OnPlatform Default='Ctrl+W', macOS='Cmd+W'}">
 							<MenuItem.Icon>
 								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseTab.Outline}"/>
 							</MenuItem.Icon>
@@ -160,7 +160,7 @@
 						<NativeMenuItem Command="{Binding #window.SetCurrentCustomSessionTitle}" Header="{DynamicResource String/MainWindow.SetCustomSessionTitle}"/>
 						<NativeMenuItem Command="{Binding #window.ResetCurrentSessionTitle}" Header="{DynamicResource String/MainWindow.ResetSessionTitle}" IsEnabled="{Binding ActivatedSession.CustomTitle, Converter={x:Static aConverters:ObjectConverters.IsNotNull}, FallbackValue=False}"/>
 						<NativeMenuItemSeparator/>
-						<NativeMenuItem Command="{Binding #window.DuplicateCurrentSession}" Header="{DynamicResource String/MainWindow.DuplicateSession}" IsEnabled="{Binding ActivatedSession.IsSourceOpened, FallbackValue=False}"/>
+						<NativeMenuItem Command="{Binding #window.DuplicateCurrentSession}" Gesture="Cmd+D" Header="{DynamicResource String/MainWindow.DuplicateSession}" IsEnabled="{Binding ActivatedSession.IsSourceOpened, FallbackValue=False}"/>
 						<NativeMenuItem Header="{DynamicResource String/MainWindow.DuplicateSessionToWindow}" IsEnabled="{Binding ActivatedSession.IsSourceOpened, FallbackValue=False}" Menu="{StaticResource duplicateToWindowNativeMenu}"/>
 						<NativeMenuItem Header="{DynamicResource String/MainWindow.MoveSessionToWindow}"
 						                IsEnabled="{asXaml:OrBindings

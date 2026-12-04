@@ -984,6 +984,14 @@ namespace Carina.PixelViewer
 			{
 				switch (e.Key)
 				{
+					case Key.D:
+						// triggered through native menu on macOS
+						if (Platform.IsNotMacOS && (e.KeyModifiers & KeyModifiers.Shift) != 0)
+						{
+							this.DuplicateCurrentSession();
+							e.Handled = true;
+						}
+						break;
 					case Key.Left:
 						if (this.mainTabControl.SelectedIndex > 0)
 							--this.mainTabControl.SelectedIndex;
