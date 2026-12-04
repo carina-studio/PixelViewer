@@ -161,7 +161,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	// Image scale at the start of the current pinch gesture; non-null indicates a pinch is in progress.
 	double? pinchInitialScale;
 	readonly HashSet<Key> pressedKeys = new();
-	// Centre of viewport kept by the session, as a fraction of the content extent, to be shown once the image is laid out larger than the viewport.
+	// Centre of viewport kept by the session, as a fraction of the content extent, to be shown again whenever the image is laid out larger than the viewport until user moves the view.
 	Vector? pendingImageViewportCenter;
 	readonly Control renderingParamsPanel;
 	readonly ScrollViewer renderingParamsPanelScrollViewer;
@@ -350,8 +350,10 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			it.GetObservable(ScrollViewer.ViewportProperty).Subscribe(_ =>
 			{
 				this.updateIsImageViewerScrollableAction?.Schedule();
+				this.ApplyPendingImageViewportCenter();
 				this.RecordImageViewportCenter();
 			}, skipOnNextDuringSubscription: true);
+			it.AddHandler(PointerPressedEvent, (_, _) => this.pendingImageViewportCenter = null, RoutingStrategies.Tunnel, true);
 		});
 		this.imageViewerGrid = this.Get<Control>(nameof(imageViewerGrid)).Also(it =>
 		{
@@ -699,6 +701,24 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		{
 			RenderOptions.SetBitmapInterpolationMode(this.image, mode);
 		}));
+	}
+
+
+	// Apply the centre of viewport kept by the session if the image is laid out larger than the viewport, and get whether it has been applied or not.
+	bool ApplyPendingImageViewportCenter()
+	{
+		// check state
+		if (this.pendingImageViewportCenter is not { } center)
+			return false;
+		var viewport = this.imageScrollViewer.Viewport;
+		var extent = this.imageScrollViewer.Extent;
+		if (extent.Width <= viewport.Width + 1 && extent.Height <= viewport.Height + 1)
+			return false;
+
+		// apply
+		this.targetImageViewportCenter = null;
+		this.ScrollImageScrollViewer(center, new Vector(0.5, 0.5));
+		return true;
 	}
 
 
@@ -1499,19 +1519,9 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			return;
 		}
 
-		// apply the centre kept by the session once the image is larger than the viewport, the layouts before it are not of the image at its displayed size
-		if (this.pendingImageViewportCenter.HasValue)
-		{
-			var viewport = this.imageScrollViewer.Viewport;
-			if (extent.Width > viewport.Width + 1 || extent.Height > viewport.Height + 1)
-			{
-				var pendingCenter = this.pendingImageViewportCenter.Value;
-				this.pendingImageViewportCenter = null;
-				this.targetImageViewportCenter = null;
-				this.ScrollImageScrollViewer(pendingCenter, new Vector(0.5, 0.5));
-				return;
-			}
-		}
+		// apply the centre kept by the session again on every layout until user moves the view, the image may be laid out at other sizes before it is opened and rendered
+		if (this.ApplyPendingImageViewportCenter())
+			return;
 
 		// apply view-center fallback (e.g. fit-mode rearrange or non-pivot layout change)
 		if (this.targetImageViewportCenter.HasValue)
@@ -1685,6 +1695,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	{
 		if (!this.imageScrollViewer.IsPointerOver)
 			return;
+		this.pendingImageViewportCenter = null;
 		if (this.targetImageViewportPivot.HasValue)
 		{
 			this.Logger.LogDebug("Drop viewport pivot");
