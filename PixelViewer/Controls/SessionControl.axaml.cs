@@ -161,6 +161,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	// Image scale at the start of the current pinch gesture; non-null indicates a pinch is in progress.
 	double? pinchInitialScale;
 	readonly HashSet<Key> pressedKeys = new();
+	// Centre of viewport kept by the session, as a fraction of the content extent, to be shown once the image is laid out larger than the viewport.
+	Vector? pendingImageViewportCenter;
 	readonly Control renderingParamsPanel;
 	readonly ScrollViewer renderingParamsPanelScrollViewer;
 	readonly ScheduledAction showProgressBarAction;
@@ -343,9 +345,12 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		{
 			it.GetObservable(BoundsProperty).Subscribe(_ => this.ReportImageViewportSize(), skipOnNextDuringSubscription: true);
 			it.GetObservable(ScrollViewer.ExtentProperty).Subscribe(this.OnImageScrollViewerExtentChanged, skipOnNextDuringSubscription: true);
+			it.GetObservable(ScrollViewer.ExtentProperty).Subscribe(_ => this.RecordImageViewportCenter(), skipOnNextDuringSubscription: true);
+			it.GetObservable(ScrollViewer.OffsetProperty).Subscribe(_ => this.RecordImageViewportCenter(), skipOnNextDuringSubscription: true);
 			it.GetObservable(ScrollViewer.ViewportProperty).Subscribe(_ =>
 			{
 				this.updateIsImageViewerScrollableAction?.Schedule();
+				this.RecordImageViewportCenter();
 			}, skipOnNextDuringSubscription: true);
 		});
 		this.imageViewerGrid = this.Get<Control>(nameof(imageViewerGrid)).Also(it =>
@@ -998,10 +1003,14 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		// update rendered image
 		this.updateEffectiveRenderedImageAction.Schedule();
 		this.updateEffectiveRenderedImageIntModeAction.Schedule();
+
+		// show the part of image which was shown by the view of the session before, such as in another window or before duplicating or restoring the session, once the image has been laid out
+		this.pendingImageViewportCenter = session.ImageViewportCenter;
 		
-		// update state
+		// update state, the scroll bars are updated before laying out the image viewer so that the content is not limited to the viewport
 		this.ReportImageViewportSize();
 		this.ReportScreenPixelDensity();
+		this.updateImageViewerScrollBarsAction.Execute();
 		this.updateSelectedImageDisplayPixelArgbStringAction.Schedule();
 		this.updateSelectedImageDisplayPixelBoundsAction.Schedule();
 		this.updateStatusBarStateAction.Schedule();
@@ -1063,6 +1072,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	    // detach
 	    session.ImageSavingCompleted -= this.OnImageSavingCompleted;
 	    session.PropertyChanged -= this.OnSessionPropertyChanged;
+	    this.pendingImageViewportCenter = null;
 	    this.canOpenSourceFile.Unbind();
 	    this.canSaveAsNewProfile.Unbind();
 	    this.canSaveFilteredImage.Unbind();
@@ -1489,6 +1499,20 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			return;
 		}
 
+		// apply the centre kept by the session once the image is larger than the viewport, the layouts before it are not of the image at its displayed size
+		if (this.pendingImageViewportCenter.HasValue)
+		{
+			var viewport = this.imageScrollViewer.Viewport;
+			if (extent.Width > viewport.Width + 1 || extent.Height > viewport.Height + 1)
+			{
+				var pendingCenter = this.pendingImageViewportCenter.Value;
+				this.pendingImageViewportCenter = null;
+				this.targetImageViewportCenter = null;
+				this.ScrollImageScrollViewer(pendingCenter, new Vector(0.5, 0.5));
+				return;
+			}
+		}
+
 		// apply view-center fallback (e.g. fit-mode rearrange or non-pivot layout change)
 		if (this.targetImageViewportCenter.HasValue)
 		{
@@ -1735,6 +1759,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					var padding = this.imageScrollViewer.Padding;
 					this.imageScrollViewer.Padding = new Thickness(-1);
 					this.imageScrollViewer.Padding = padding;
+					this.pendingImageViewportCenter = null;
 					this.targetImageViewportCenter = new Vector(0.5, 0.5);
 					
 					// update scroll viewer
@@ -1862,6 +1887,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 				if (session.IsZooming)
 				{
 					this.Logger.LogTrace("Start zooming, fit image to viewport: {fitToViewport}", session.FitImageToViewport);
+					this.pendingImageViewportCenter = null;
 					this.StartUsingSmallRenderedImage();
 				}
 				else
@@ -2185,6 +2211,25 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	/// Get the latest pointer position on the image control.
 	/// </summary>
 	public Point PointerPositionOnImageControl => this.GetValue(PointerPositionOnImageControlProperty);
+
+
+	// Record the centre of viewport of image to Session, so that the view showing the session next can show the same part of image. Session drops the centre while the image is fitted to viewport.
+	void RecordImageViewportCenter()
+	{
+		// check state
+		if (this.attachedWindow is null || this.pendingImageViewportCenter.HasValue || this.DataContext is not Session session)
+			return;
+		var viewportSize = this.imageScrollViewer.Viewport;
+		var contentSize = this.imageScrollViewer.Extent;
+		if (viewportSize.Width <= 0 || viewportSize.Height <= 0 || contentSize.Width <= 0 || contentSize.Height <= 0)
+			return;
+
+		// record
+		var offset = this.imageScrollViewer.Offset;
+		session.ImageViewportCenter = new Vector(
+			(offset.X + viewportSize.Width / 2) / contentSize.Width,
+			(offset.Y + viewportSize.Height / 2) / contentSize.Height);
+	}
 
 
 	// [Workaround] Force refreshing content shown by given combo box, including the content of its selection box.

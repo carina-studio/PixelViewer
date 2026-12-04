@@ -576,6 +576,15 @@ class Session : ViewModel<IAppSuiteApplication>
 	/// </summary>
 	public static readonly ObservableProperty<int> ImagePlaneCountProp = ObservableProperty.Register<Session, int>(nameof(ImagePlaneCount), 1);
 	/// <summary>
+	/// Property of <see cref="ImageViewportCenter"/>.
+	/// </summary>
+	public static readonly ObservableProperty<Vector?> ImageViewportCenterProp = ObservableProperty.Register<Session, Vector?>(nameof(ImageViewportCenter), coerce: (session, it) =>
+	{
+		if (it is not { } center || session.FitImageToViewport || !double.IsFinite(center.X) || !double.IsFinite(center.Y))
+			return null;
+		return new Vector(Math.Clamp(center.X, 0, 1), Math.Clamp(center.Y, 0, 1));
+	});
+	/// <summary>
 	/// Property of <see cref="ImageViewportSize"/>.
 	/// </summary>
 	public static readonly ObservableProperty<Size> ImageViewportSizeProp = ObservableProperty.Register<Session, Size>(nameof(ImageViewportSize));
@@ -3770,6 +3779,17 @@ class Session : ViewModel<IAppSuiteApplication>
 
 
 	/// <summary>
+	/// Get or set the centre of viewport of showing rendered image, as fractions of the content of the viewport.
+	/// </summary>
+	/// <remarks>The centre is kept by the view which shows the session, so that a view showing the session next, such as in another window, a duplicate of the session or the session restored after restarting, can show the same part of the image. It is Null while <see cref="FitImageToViewport"/> is true, and is cleared once the image is fitted to the viewport.</remarks>
+	public Vector? ImageViewportCenter
+	{
+		get => this.GetValue(ImageViewportCenterProp);
+		set => this.SetValue(ImageViewportCenterProp, value);
+	}
+
+
+	/// <summary>
 	/// Get or set size of viewport of showing rendered image.
 	/// </summary>
 	public Size ImageViewportSize
@@ -4307,6 +4327,8 @@ class Session : ViewModel<IAppSuiteApplication>
 		else if (property == FitImageToViewportProp)
 		{
 			var fitToViewport = (bool)newValue.AsNonNull();
+			if (fitToViewport)
+				this.ResetValue(ImageViewportCenterProp);
 			this.canZoomTo.Update(!fitToViewport && this.IsSourceOpened);
 			this.UpdateCanZoomInOut();
 			if (!fitToViewport)
@@ -6721,6 +6743,7 @@ class Session : ViewModel<IAppSuiteApplication>
 		var frameNumber = 1L;
 		var framePlaybackRate = this.PersistentState.GetValueOrDefault(LatestFramePlaybackRate);
 		var histogramsPanelSize = HistogramsPanelSizeProp.DefaultValue;
+		Vector? imageViewportCenter = null;
 		var isFilterPanelVisible = false;
 		var isFramePlaybackLooping = this.PersistentState.GetValueOrDefault(IsInitFramePlaybackLooping);
 		var isFramePlaybackRateUnlimited = this.PersistentState.GetValueOrDefault(IsInitFramePlaybackRateUnlimited);
@@ -6738,6 +6761,15 @@ class Session : ViewModel<IAppSuiteApplication>
 			frameNumber = Math.Max(1, frameNumber);
 		if (savedState.TryGetProperty(nameof(ImageDisplayRotation), out jsonProperty))
 			jsonProperty.TryGetInt32(out rotation);
+		if (savedState.TryGetProperty(nameof(ImageViewportCenter), out jsonProperty)
+		    && jsonProperty.ValueKind == JsonValueKind.Object
+		    && jsonProperty.TryGetProperty(nameof(Vector.X), out var centerXProperty)
+		    && centerXProperty.TryGetDouble(out var centerX)
+		    && jsonProperty.TryGetProperty(nameof(Vector.Y), out var centerYProperty)
+		    && centerYProperty.TryGetDouble(out var centerY))
+		{
+			imageViewportCenter = new Vector(centerX, centerY);
+		}
 		if (savedState.TryGetProperty(nameof(FramePlaybackRate), out jsonProperty))
 			jsonProperty.TryGetInt32(out framePlaybackRate);
 		if (savedState.TryGetProperty(nameof(IsFilterPanelVisible), out jsonProperty))
@@ -6784,6 +6816,11 @@ class Session : ViewModel<IAppSuiteApplication>
 		this.SetValue(HistogramsPanelSizeProp, histogramsPanelSize);
 		this.SetValue(IsHistogramMeanMarkerVisibleProp, isHistogramMeanMarkerVisible);
 		this.SetValue(IsHistogramsVisibleProp, isHistogramsVisible);
+
+		// restore scaling and the centre of viewport before opening the source, so that a view attached to the session meanwhile, such as the one of a duplicate, shows the image at the restored scale and centre without zooming from the fitted size
+		this.SetValue(FitImageToViewportProp, fitToViewport);
+		this.SetValue(RequestedImageDisplayScaleProp, scale);
+		this.SetValue(ImageViewportCenterProp, imageViewportCenter);
 
 		// restore parameters of frame playback
 		this.SetValue(FramePlaybackRateProp, framePlaybackRate);
@@ -6855,13 +6892,11 @@ class Session : ViewModel<IAppSuiteApplication>
 		this.SetValue(VibranceAdjustmentProp, vibranceAdjustment);
 		this.SetValue(WarmthAdjustmentProp, warmthAdjustment);
 
-		// apply displaying parameters
-		this.SetValue(FitImageToViewportProp, fitToViewport);
+		// apply displaying parameters, rotation and flips override the ones applied by opening the source
 		this.SetValue(FrameNumberProp, frameNumber);
 		this.SetValue(ImageDisplayRotationProp, rotation);
 		this.SetValue(IsImageFlippedXProp, isImageFlippedX);
 		this.SetValue(IsImageFlippedYProp, isImageFlippedY);
-		this.SetValue(RequestedImageDisplayScaleProp, scale);
 
 		this.Logger.LogWarning("State restored");
 
@@ -7349,12 +7384,21 @@ class Session : ViewModel<IAppSuiteApplication>
 			writer.WriteNumber(nameof(WarmthAdjustment), this.WarmthAdjustment);
 		writer.WriteBoolean(nameof(IsGrayscaleFilterEnabled), this.IsGrayscaleFilterEnabled);
 
-		// displaying parameters
-		writer.WriteBoolean(nameof(FitImageToViewport), this.GetValue(FitImageToViewportProp));
+		// displaying parameters, the centre of viewport is meaningful only when the image is not fitted to the viewport
+		var fitToViewport = this.GetValue(FitImageToViewportProp);
+		writer.WriteBoolean(nameof(FitImageToViewport), fitToViewport);
 		writer.WriteNumber(nameof(FrameNumber), this.FrameNumber);
 		writer.WriteNumber(nameof(FramePlaybackRate), this.FramePlaybackRate);
 		writer.WriteNumber(nameof(HistogramsPanelSize), this.HistogramsPanelSize);
 		writer.WriteNumber(nameof(ImageDisplayRotation), (int)(this.GetValue(ImageDisplayRotationProp) + 0.5));
+		if (!fitToViewport && this.GetValue(ImageViewportCenterProp) is { } imageViewportCenter)
+		{
+			writer.WritePropertyName(nameof(ImageViewportCenter));
+			writer.WriteStartObject();
+			writer.WriteNumber(nameof(Vector.X), imageViewportCenter.X);
+			writer.WriteNumber(nameof(Vector.Y), imageViewportCenter.Y);
+			writer.WriteEndObject();
+		}
 		writer.WriteBoolean(nameof(IsFilterPanelVisible), this.IsFilterPanelVisible);
 		writer.WriteBoolean(nameof(IsFramePlaybackLooping), this.IsFramePlaybackLooping);
 		writer.WriteBoolean(nameof(IsFramePlaybackRateUnlimited), this.IsFramePlaybackRateUnlimited);

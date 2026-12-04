@@ -772,6 +772,86 @@ namespace Carina.PixelViewer.Test.ViewModels
 
 
 		/// <summary>
+		/// Test for keeping the centre of viewport only when the image is not fitted to the viewport, both in the session and in the saved state.
+		/// </summary>
+		[Test]
+		public void TestImageViewportCenter()
+		{
+			this.TestOnApplicationThread(async () =>
+			{
+				// save the state of session as a JSON string
+				static string SaveState(Session session)
+				{
+					using var stream = new MemoryStream();
+					using (var writer = new Utf8JsonWriter(stream))
+						session.SaveState(writer);
+					return Encoding.UTF8.GetString(stream.ToArray());
+				}
+
+				// no centre while the image is fitted to the viewport
+				using var session = new Session(this.Application, null);
+				session.ImageViewportCenter = new Vector(0.25, 0.75);
+				Assert.That(session.ImageViewportCenter, Is.Null, "Centre of viewport should not be kept while the image is fitted to the viewport.");
+
+				// clamp the centre into the content
+				session.FitImageToViewport = false;
+				session.ImageViewportCenter = new Vector(-0.5, 1.5);
+				Assert.That(session.ImageViewportCenter, Is.EqualTo(new Vector(0, 1)), "Centre of viewport should be clamped into the content.");
+				session.ImageViewportCenter = new Vector(double.NaN, 0.5);
+				Assert.That(session.ImageViewportCenter, Is.Null, "Centre of viewport should not be kept when it is not finite.");
+
+				// clear the centre once the image is fitted to the viewport
+				session.ImageViewportCenter = new Vector(0.25, 0.75);
+				session.FitImageToViewport = true;
+				Assert.That(session.ImageViewportCenter, Is.Null, "Centre of viewport should be cleared once the image is fitted to the viewport.");
+
+				// save and restore the centre when the image is not fitted to the viewport
+				session.FitImageToViewport = false;
+				session.ImageViewportCenter = new Vector(0.25, 0.75);
+				var savedState = SaveState(session);
+				session.ImageViewportCenter = null;
+				using (var document = JsonDocument.Parse(savedState))
+					await session.RestoreState(document.RootElement);
+				Assert.That(session.ImageViewportCenter, Is.EqualTo(new Vector(0.25, 0.75)), "Centre of viewport should be restored from the saved state.");
+
+				// the centre is neither saved nor restored when the image is fitted to the viewport
+				var fittedState = SaveState(session).Replace($"\"{nameof(Session.FitImageToViewport)}\":false", $"\"{nameof(Session.FitImageToViewport)}\":true");
+				using (var document = JsonDocument.Parse(fittedState))
+					await session.RestoreState(document.RootElement);
+				Assert.That(session.ImageViewportCenter, Is.Null, "Centre of viewport should not be restored when the image is fitted to the viewport in the saved state.");
+				savedState = SaveState(session);
+				Assert.That(savedState, Does.Not.Contain($"\"{nameof(Session.ImageViewportCenter)}\""), "Centre of viewport should not be written to the saved state when the image is fitted to the viewport.");
+				session.FitImageToViewport = false;
+				session.ImageViewportCenter = new Vector(0.25, 0.75);
+				using (var document = JsonDocument.Parse(savedState))
+					await session.RestoreState(document.RootElement);
+				Assert.That(session.ImageViewportCenter, Is.Null, "Centre of viewport should be cleared by restoring a state without it.");
+
+				// open source to be duplicated
+				session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = await this.GenerateImageFileAsync("viewport_center.png", FileFormats.Png, 64, 48) });
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot open source file.");
+				session.FitImageToViewport = false;
+				session.RequestedImageDisplayScale = 2;
+				session.ImageViewportCenter = new Vector(0.25, 0.75);
+
+				// a duplicate keeps the scale and the centre from being created, before its source has been opened, which is when a view is attached to it
+				var duplicateState = await session.SaveStateForDuplicationAsync();
+				using var duplicate = new Session(this.Application, duplicateState);
+				Assert.That(duplicate.IsSourceOpened, Is.False, "Source of the duplicate should not have been opened yet.");
+				Assert.That(duplicate.FitImageToViewport, Is.False, "Duplicate should not fit the image to the viewport before opening its source.");
+				Assert.That(duplicate.RequestedImageDisplayScale, Is.EqualTo(2), "Duplicate should have the scale before opening its source.");
+				Assert.That(duplicate.ImageViewportCenter, Is.EqualTo(new Vector(0.25, 0.75)), "Duplicate should have the centre of viewport before opening its source.");
+
+				// the scale and the centre are kept after opening the source
+				Assert.That(await this.WaitForPropertyAsync(duplicate, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot open source file of the duplicate.");
+				Assert.That(duplicate.FitImageToViewport, Is.False, "Duplicate should not fit the image to the viewport after opening its source.");
+				Assert.That(duplicate.RequestedImageDisplayScale, Is.EqualTo(2), "Duplicate should keep the scale after opening its source.");
+				Assert.That(duplicate.ImageViewportCenter, Is.EqualTo(new Vector(0.25, 0.75)), "Duplicate should keep the centre of viewport after opening its source.");
+			});
+		}
+
+
+		/// <summary>
 		/// Test for reporting the lens shading defined by current profile, and for keeping whether it is applied or not in the saved state.
 		/// </summary>
 		[Test]
