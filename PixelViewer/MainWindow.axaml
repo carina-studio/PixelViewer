@@ -32,7 +32,7 @@
 					<ContextMenu Placement="Bottom">
 						<MenuItem Command="{Binding #window.SetCustomSessionTitleCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/MainWindow.SetCustomSessionTitle}">
 							<MenuItem.Icon>
-								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.Edit}"/>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.Edit.Outline}"/>
 							</MenuItem.Icon>
 						</MenuItem>
 						<MenuItem Command="{Binding #window.ResetSessionTitleCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/MainWindow.ResetSessionTitle}" IsEnabled="{Binding CustomTitle, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}"/>
@@ -45,7 +45,7 @@
 						<Separator/>
 						<MenuItem Command="{Binding #window.CloseMainTabItemCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.CloseTab}" InputGesture="Ctrl+W">
 							<MenuItem.Icon>
-								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseTab}"/>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseTab.Outline}"/>
 							</MenuItem.Icon>
 						</MenuItem>
 					</ContextMenu>
