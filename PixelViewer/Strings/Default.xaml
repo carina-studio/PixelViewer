@@ -204,6 +204,8 @@
 	<sys:String x:Key="String/JpegImageEncodingOptionsDialog.Title">JPEG Options</sys:String>
 
 	<!-- MainWindow -->
+	<sys:String x:Key="String/MainWindow.DuplicateSession">Duplicate</sys:String>
+	<sys:String x:Key="String/MainWindow.DuplicateSessionToWindow">Duplicate to Window</sys:String>
 	<sys:String x:Key="String/MainWindow.MoveSessionToWindow">Move to Window</sys:String>
 	<sys:String x:Key="String/MainWindow.NewWindow">New Window</sys:String>
 	<sys:String x:Key="String/MainWindow.RefreshingAppIconOnMacOSHint">For macOS users, you may notice that the application icon doesn't update on the Dock (also in the Launchpad) after upgrading. Do you want to check how to refresh the application icon?</sys:String>

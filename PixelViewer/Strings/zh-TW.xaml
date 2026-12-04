@@ -164,6 +164,8 @@
 	<sys:String x:Key="String/JpegImageEncodingOptionsDialog.Title">JPEG 選項</sys:String>
 
 	<!-- MainWindow -->
+	<sys:String x:Key="String/MainWindow.DuplicateSession">建立複本</sys:String>
+	<sys:String x:Key="String/MainWindow.DuplicateSessionToWindow">建立複本至視窗</sys:String>
 	<sys:String x:Key="String/MainWindow.MoveSessionToWindow">移至視窗</sys:String>
 	<sys:String x:Key="String/MainWindow.NewWindow">新視窗</sys:String>
 	<sys:String x:Key="String/MainWindow.RefreshingAppIconOnMacOSHint">針對 macOS 使用者，您可能會發現升級之後在 Dock 及 Launchpad 中的應用程式圖示沒有更新。您是否想了解如何重新整理應用程式圖示？</sys:String>

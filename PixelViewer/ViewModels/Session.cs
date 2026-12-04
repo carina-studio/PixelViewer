@@ -970,6 +970,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	const int ReleaseCachedImagesDelay = 3000;
 	const int RenderImageDelay = 500;
 	const int RenderedImageThumbnailSize = 256;
+	const string SourceFileNamesStateKey = "SourceFileNames";
 
 
 	// Static fields.
@@ -6504,8 +6505,18 @@ class Session : ViewModel<IAppSuiteApplication>
 
 		// load rendering parameters
 		var fileName = (string?)null;
+		List<string>? fileNames = null;
 		if (savedState.TryGetProperty(nameof(SourceFileName), out var jsonProperty) && jsonProperty.ValueKind == JsonValueKind.String)
 			fileName = jsonProperty.GetString().AsNonNull();
+		else if (savedState.TryGetProperty(SourceFileNamesStateKey, out jsonProperty) && jsonProperty.ValueKind == JsonValueKind.Array)
+		{
+			fileNames = [];
+			foreach (var jsonValue in jsonProperty.EnumerateArray())
+			{
+				if (jsonValue.ValueKind == JsonValueKind.String)
+					fileNames.Add(jsonValue.GetString().AsNonNull());
+			}
+		}
 		else
 			this.Logger.LogDebug("Restoring state without source file");
 		var profile = Global.Run(() =>
@@ -6782,6 +6793,12 @@ class Session : ViewModel<IAppSuiteApplication>
 			await this.OpenSourceFile(new SourceFileParam { FileName = fileName });
 			if (!this.IsSourceOpened)
 				this.Logger.LogError("Unable to restore source file '{fileName}'", fileName);
+		}
+		else if (fileNames.IsNotEmpty())
+		{
+			await this.OpenSourceFiles(new SourceFilesParam { FileNames = fileNames });
+			if (!this.IsSourceOpened)
+				this.Logger.LogError("Unable to restore frame sequence of {count} file(s)", fileNames.Count);
 		}
 
 		// apply profile
@@ -7229,6 +7246,14 @@ class Session : ViewModel<IAppSuiteApplication>
 		var fileName = this.SourceFileName;
 		if (!string.IsNullOrEmpty(fileName))
 			writer.WriteString(nameof(SourceFileName), fileName.AsNonNull());
+		else if (this.imageDataSource is IFileSequenceImageDataSource fileSequenceImageDataSource)
+		{
+			writer.WritePropertyName(SourceFileNamesStateKey);
+			writer.WriteStartArray();
+			foreach (var sequenceFileName in fileSequenceImageDataSource.FileNames)
+				writer.WriteStringValue(sequenceFileName);
+			writer.WriteEndArray();
+		}
 		else
 			this.Logger.LogDebug("Saving state without source file");
 
@@ -7347,6 +7372,23 @@ class Session : ViewModel<IAppSuiteApplication>
 		
 		// complete
 		writer.WriteEndObject();
+	}
+
+
+	/// <summary>
+	/// Save state of the session to be restored by a duplicate of the session.
+	/// </summary>
+	/// <returns>Task of saving state. The result is the saved state, which is independent of any <see cref="JsonDocument"/>.</returns>
+	public Task<JsonElement> SaveStateForDuplicationAsync()
+	{
+		// save state
+		using var stream = new MemoryStream();
+		using (var writer = new Utf8JsonWriter(stream))
+			this.SaveState(writer);
+
+		// clone the state because restoring state keeps reading it after the document has been disposed
+		using var document = JsonDocument.Parse(stream.ToArray());
+		return Task.FromResult(document.RootElement.Clone());
 	}
 	
 	

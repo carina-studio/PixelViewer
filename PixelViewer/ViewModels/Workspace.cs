@@ -14,7 +14,9 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Carina.PixelViewer.ViewModels
@@ -40,6 +42,10 @@ namespace Carina.PixelViewer.ViewModels
 
 		// Constants.
 		const int UpdateEffectiveScreenColorSpaceInterval = 1000;
+
+
+		// Static fields.
+		static readonly Regex CustomTitleWithCounterRegex = new("^(?<BaseTitle>.*\\S)\\s\\((?<Counter>[1-9][0-9]{0,8})\\)$");
 
 
 		// Fields.
@@ -320,6 +326,37 @@ namespace Carina.PixelViewer.ViewModels
 
 
 		/// <summary>
+		/// Create a duplicate of given <see cref="Session"/>, which can be owned by another workspace, and attach it to this instance.
+		/// </summary>
+		/// <param name="session"><see cref="Session"/> to duplicate.</param>
+		/// <param name="index">Index of the duplicate to be placed in <see cref="Sessions"/>.</param>
+		/// <param name="customTitle">Custom title of the duplicate, or Null to keep the custom title of <paramref name="session"/>.</param>
+		/// <returns>Task of duplicating. The result is the duplicate, or Null if this instance has been disposed before completion.</returns>
+		public async Task<Session?> DuplicateSessionAsync(Session session, int index, string? customTitle)
+		{
+			// check state
+			this.VerifyAccess();
+			this.VerifyDisposed();
+
+			// save state of session
+			var savedState = await session.SaveStateForDuplicationAsync();
+			if (this.IsDisposed)
+				return null;
+
+			// create duplicate
+			var duplicate = new Session(this.Application, savedState);
+			if (customTitle is not null)
+				duplicate.CustomTitle = customTitle;
+			this.Logger.LogDebug("Duplicate session {session} as {duplicate}", session, duplicate);
+
+			// attach and activate
+			this.AttachSession(Math.Clamp(index, 0, this.sessions.Count), duplicate);
+			this.ActivatedSession = duplicate;
+			return duplicate;
+		}
+
+
+		/// <summary>
 		/// Get effective screen color space.
 		/// </summary>
 		public ColorSpace EffectiveScreenColorSpace => this.GetValue(EffectiveScreenColorSpaceProp);
@@ -431,6 +468,20 @@ namespace Carina.PixelViewer.ViewModels
 			this.updateEffectiveScreenColorSpaceAction.Schedule(UpdateEffectiveScreenColorSpaceInterval);
 
 
+		// Split given custom title into its base title and counter, a title without counter is taken as counter 1.
+		static string ParseCustomTitle(string customTitle, out int counter)
+		{
+			var match = CustomTitleWithCounterRegex.Match(customTitle);
+			if (match.Success)
+			{
+				counter = int.Parse(match.Groups["Counter"].Value, CultureInfo.InvariantCulture);
+				return match.Groups["BaseTitle"].Value;
+			}
+			counter = 1;
+			return customTitle;
+		}
+
+
 		/// <inheritdoc/>
         public override bool SaveState(Utf8JsonWriter writer)
         {
@@ -452,6 +503,30 @@ namespace Carina.PixelViewer.ViewModels
 			// complete
 			writer.WriteEndObject();
 			return true;
+		}
+
+
+		/// <summary>
+		/// Select custom title of the duplicate of a session.
+		/// </summary>
+		/// <param name="customTitle">Custom title of the session to be duplicated.</param>
+		/// <param name="existingCustomTitles">Custom titles of all existing sessions.</param>
+		/// <returns>Custom title of the duplicate, which is the base title followed by a counter larger than all counters used with the same base title.</returns>
+		/// <remarks>A title ending with a counter in parentheses, such as 'Title (2)', is taken as its base title 'Title' with counter 2, and a title without a counter is taken as counter 1.</remarks>
+		internal static string SelectDuplicateCustomTitle(string customTitle, IEnumerable<string?> existingCustomTitles)
+		{
+			// find the largest counter used with the same base title
+			var baseTitle = ParseCustomTitle(customTitle, out var maxCounter);
+			foreach (var existingCustomTitle in existingCustomTitles)
+			{
+				if (existingCustomTitle is null || ParseCustomTitle(existingCustomTitle, out var counter) != baseTitle)
+					continue;
+				if (counter > maxCounter)
+					maxCounter = counter;
+			}
+
+			// append the next counter
+			return $"{baseTitle} ({(maxCounter + 1).ToString(CultureInfo.InvariantCulture)})";
 		}
 
 

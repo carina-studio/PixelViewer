@@ -38,6 +38,16 @@
 						</MenuItem>
 						<MenuItem Command="{Binding #window.ResetSessionTitleCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/MainWindow.ResetSessionTitle}" IsEnabled="{Binding CustomTitle, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}"/>
 						<Separator/>
+						<MenuItem Command="{Binding #window.DuplicateSessionCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/MainWindow.DuplicateSession}" IsEnabled="{Binding IsSourceOpened}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.Duplicate.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
+						<MenuItem Name="duplicateToWindowMenuItem" Header="{DynamicResource String/MainWindow.DuplicateSessionToWindow}" IsEnabled="{Binding IsSourceOpened}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.Duplicate.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
 						<MenuItem Name="moveToWindowMenuItem"
 						          Header="{DynamicResource String/MainWindow.MoveSessionToWindow}"
 						          IsEnabled="{asXaml:OrBindings
@@ -128,6 +138,7 @@
 	<Window.Resources>
 
 		<!-- Native menu -->
+		<NativeMenu x:Key="duplicateToWindowNativeMenu"/>
 		<NativeMenu x:Key="moveToWindowNativeMenu"/>
 		<NativeMenu x:Key="nativeMenu">
 			<NativeMenuItem Header="{DynamicResource String/MainWindow.Windows}">
@@ -149,6 +160,8 @@
 						<NativeMenuItem Command="{Binding #window.SetCurrentCustomSessionTitle}" Header="{DynamicResource String/MainWindow.SetCustomSessionTitle}"/>
 						<NativeMenuItem Command="{Binding #window.ResetCurrentSessionTitle}" Header="{DynamicResource String/MainWindow.ResetSessionTitle}" IsEnabled="{Binding ActivatedSession.CustomTitle, Converter={x:Static aConverters:ObjectConverters.IsNotNull}, FallbackValue=False}"/>
 						<NativeMenuItemSeparator/>
+						<NativeMenuItem Command="{Binding #window.DuplicateCurrentSession}" Header="{DynamicResource String/MainWindow.DuplicateSession}" IsEnabled="{Binding ActivatedSession.IsSourceOpened, FallbackValue=False}"/>
+						<NativeMenuItem Header="{DynamicResource String/MainWindow.DuplicateSessionToWindow}" IsEnabled="{Binding ActivatedSession.IsSourceOpened, FallbackValue=False}" Menu="{StaticResource duplicateToWindowNativeMenu}"/>
 						<NativeMenuItem Header="{DynamicResource String/MainWindow.MoveSessionToWindow}"
 						                IsEnabled="{asXaml:OrBindings
 						                    {Binding #window.HasMultipleMainWindows},

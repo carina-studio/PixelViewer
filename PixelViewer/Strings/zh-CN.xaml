@@ -164,6 +164,8 @@
 	<sys:String x:Key="String/JpegImageEncodingOptionsDialog.Title">JPEG 选项</sys:String>
 
 	<!-- MainWindow -->
+	<sys:String x:Key="String/MainWindow.DuplicateSession">创建副本</sys:String>
+	<sys:String x:Key="String/MainWindow.DuplicateSessionToWindow">创建副本至窗口</sys:String>
 	<sys:String x:Key="String/MainWindow.MoveSessionToWindow">移至窗口</sys:String>
 	<sys:String x:Key="String/MainWindow.NewWindow">新窗口</sys:String>
 	<sys:String x:Key="String/MainWindow.RefreshingAppIconOnMacOSHint">针对 macOS 用户，您可能会发现升级之后在 Dock 及 Launchpad 中的应用程序图标没有刷新。您是否想了解如何刷新应用程序图标？</sys:String>

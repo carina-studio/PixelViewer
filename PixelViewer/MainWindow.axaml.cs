@@ -63,6 +63,7 @@ namespace Carina.PixelViewer
 		bool areNativeMenuItemHeadersRefreshNeeded;
 		Session? attachedActivatedSession;
 		bool canShowTaskbarIconProgress;
+		readonly NativeMenu duplicateToWindowNativeMenu;
 		bool isPerformingContentRelayout;
 		readonly AsTabControl mainTabControl;
 		readonly ObservableList<TabItem> mainTabItems = new();
@@ -81,6 +82,7 @@ namespace Carina.PixelViewer
 		{
 			// create commands
 			this.CloseMainTabItemCommand = new Command<TabItem>(this.CloseMainTabItem);
+			this.DuplicateSessionCommand = new Command<TabItem>(this.DuplicateSession);
 			this.ResetSessionTitleCommand = new Command<TabItem>(this.ResetSessionTitle);
 			this.SetCustomSessionTitleCommand = new Command<TabItem>(this.SetCustomSessionTitle);
 
@@ -101,9 +103,13 @@ namespace Carina.PixelViewer
 			AvaloniaXamlLoader.Load(this);
 			if (Platform.IsMacOS)
 				NativeMenu.SetMenu(this, (NativeMenu)this.Resources["nativeMenu"].AsNonNull());
+			this.duplicateToWindowNativeMenu = ((NativeMenu)this.Resources["duplicateToWindowNativeMenu"].AsNonNull()).Also(it =>
+			{
+				it.NeedsUpdate += (_, _) => this.UpdateTargetWindowNativeMenus();
+			});
 			this.moveToWindowNativeMenu = ((NativeMenu)this.Resources["moveToWindowNativeMenu"].AsNonNull()).Also(it =>
 			{
-				it.NeedsUpdate += (_, _) => this.UpdateMoveToWindowNativeMenu();
+				it.NeedsUpdate += (_, _) => this.UpdateTargetWindowNativeMenus();
 			});
 #if !DEBUG
 			// Edit Configurations is a development tool, remove it from the Tools menu in release builds
@@ -250,7 +256,7 @@ namespace Carina.PixelViewer
 				if (Platform.IsMacOS)
 					header.ContextMenu = null;
 #endif
-				header.ContextMenu?.Let(contextMenu => { contextMenu.Opening += (_, _) => this.UpdateMoveToWindowMenuItems(contextMenu, session); });
+				header.ContextMenu?.Let(contextMenu => { contextMenu.Opening += (_, _) => this.UpdateTargetWindowMenuItems(contextMenu, session); });
 			}
 
 			// create tab item
@@ -439,6 +445,106 @@ namespace Carina.PixelViewer
 		}
 
 
+		/// <summary>
+		/// Duplicate current session right after it.
+		/// </summary>
+		public void DuplicateCurrentSession() =>
+			(this.DataContext as Workspace)?.ActivatedSession?.Let(session => this.DuplicateSessionToWindow(session, this));
+
+
+		// Duplicate session of given tab item right after it.
+		void DuplicateSession(TabItem tabItem)
+		{
+			if (tabItem.DataContext is Session session)
+				this.DuplicateSessionToWindow(session, this);
+		}
+
+
+		/// <summary>
+		/// Command to duplicate session of given tab item right after it.
+		/// </summary>
+		public ICommand DuplicateSessionCommand { get; }
+
+
+		// Duplicate given session to a new window.
+		async Task DuplicateSessionToNewWindowAsync(Session session, string? customTitle)
+		{
+			// create new window
+			Workspace? newWorkspace = null;
+			if (!await this.Application.ShowMainWindowAsync(newWindow =>
+			{
+				newWorkspace = newWindow.DataContext as Workspace;
+			}))
+			{
+				this.Logger.LogError("Unable to create new main window for session to be duplicated");
+				return;
+			}
+			if (newWorkspace is null)
+				return;
+
+			// duplicate session in place of the empty session
+			var emptySession = newWorkspace.Sessions.FirstOrDefault();
+			try
+			{
+				if (await newWorkspace.DuplicateSessionAsync(session, 0, customTitle) is null)
+					return;
+			}
+			catch (Exception ex)
+			{
+				this.Logger.LogError(ex, "Unable to duplicate session {session} to new window", session);
+				return;
+			}
+			if (emptySession is not null && emptySession.Owner == newWorkspace)
+				_ = newWorkspace.DetachAndCloseSession(emptySession);
+		}
+
+
+		// Duplicate given session to given window, right after the session if the window is this one, or to a new window if the window is null.
+		void DuplicateSessionToWindow(Session session, MainWindow? window)
+		{
+			// check state
+			if (session.Owner != this.DataContext || !session.IsSourceOpened)
+				return;
+			var customTitle = session.CustomTitle?.Let(it => Workspace.SelectDuplicateCustomTitle(it, this.GetCustomSessionTitles()));
+
+			// duplicate to new window
+			if (window is null)
+			{
+				_ = this.DuplicateSessionToNewWindowAsync(session, customTitle);
+				return;
+			}
+
+			// duplicate to window
+			if (window.IsClosed || window.DataContext is not Workspace workspace)
+				return;
+			var index = window == this
+				? workspace.Sessions.IndexOf(session) + 1
+				: workspace.Sessions.Count;
+			_ = this.DuplicateSessionToWindowAsync(session, window, workspace, index, customTitle);
+		}
+
+
+		// Duplicate given session to given window at given position, then activate the window.
+		async Task DuplicateSessionToWindowAsync(Session session, MainWindow window, Workspace workspace, int index, string? customTitle)
+		{
+			// duplicate
+			try
+			{
+				if (await workspace.DuplicateSessionAsync(session, index, customTitle) is null)
+					return;
+			}
+			catch (Exception ex)
+			{
+				this.Logger.LogError(ex, "Unable to duplicate session {session}", session);
+				return;
+			}
+
+			// activate window
+			if (window != this && !window.IsClosed)
+				window.ActivateAndBringToFront();
+		}
+
+
 		// Find index of main tab item attached to given session.
 		int FindMainTabItemIndex(Session session)
 		{
@@ -449,6 +555,16 @@ namespace Carina.PixelViewer
 			}
 			return -1;
 		}
+
+
+		// Get custom titles of sessions in all windows.
+		string?[] GetCustomSessionTitles() =>
+			this.Application.MainWindows
+				.Select(it => it.DataContext)
+				.OfType<Workspace>()
+				.SelectMany(it => it.Sessions)
+				.Select(it => it.CustomTitle)
+				.ToArray();
 
 
 		// Get header of menu item which represents given window.
@@ -918,9 +1034,9 @@ namespace Carina.PixelViewer
 					this.RefreshNativeMenuItemHeaders();
 				}
 
-				// update native menu of other windows to move session to before it opens
+				// update native menus of other windows to move or copy session to before they open
 				if (this.IsActive && Platform.IsMacOS)
-					this.UpdateMoveToWindowNativeMenu();
+					this.UpdateTargetWindowNativeMenus();
 			}
 		}
 
@@ -1234,24 +1350,43 @@ namespace Carina.PixelViewer
 		}
 
 
-		// Update menu items of the context menu of a tab item for moving its session to other windows.
-		void UpdateMoveToWindowMenuItems(ContextMenu contextMenu, Session session)
+		// Update menu items of the context menu of a tab item for moving or copying its session to other windows.
+		void UpdateTargetWindowMenuItems(ContextMenu contextMenu, Session session)
 		{
-			// find menu item
-			if (contextMenu.Items.OfType<MenuItem>().FirstOrDefault(it => it.Name == "moveToWindowMenuItem") is not { } moveToWindowMenuItem)
-				return;
+			foreach (var menuItem in contextMenu.Items.OfType<MenuItem>())
+			{
+				// select action
+				Action<MainWindow?>? selectWindow = menuItem.Name switch
+				{
+					"duplicateToWindowMenuItem" => window => this.DuplicateSessionToWindow(session, window),
+					"moveToWindowMenuItem" => window => this.MoveSessionToWindow(session, window),
+					_ => null,
+				};
+				if (selectWindow is null)
+					continue;
 
-			// update menu items
-			moveToWindowMenuItem.Items.Clear();
-			foreach (var menuItem in this.BuildTargetWindowMenuItems(window => this.MoveSessionToWindow(session, window), this.HasMultipleSessions))
-				moveToWindowMenuItem.Items.Add(menuItem);
+				// update menu items
+				menuItem.Items.Clear();
+				var canSelectNewWindow = menuItem.Name == "duplicateToWindowMenuItem" || this.HasMultipleSessions;
+				foreach (var targetWindowMenuItem in this.BuildTargetWindowMenuItems(selectWindow, canSelectNewWindow))
+					menuItem.Items.Add(targetWindowMenuItem);
+			}
 		}
 
 
-		// Update menu items of native menu for moving the current session to other windows.
-		void UpdateMoveToWindowNativeMenu()
+		// Update menu items of native menus for moving or copying the current session to other windows.
+		void UpdateTargetWindowNativeMenus()
 		{
+			// update menu for copying session
 			var menuItems = this.BuildTargetWindowNativeMenuItems(window =>
+			{
+				(this.DataContext as Workspace)?.ActivatedSession?.Let(session => this.DuplicateSessionToWindow(session, window));
+			}, true);
+			this.duplicateToWindowNativeMenu.Items.Clear();
+			this.duplicateToWindowNativeMenu.Items.AddAll(menuItems);
+
+			// update menu for moving session
+			menuItems = this.BuildTargetWindowNativeMenuItems(window =>
 			{
 				(this.DataContext as Workspace)?.ActivatedSession?.Let(session => this.MoveSessionToWindow(session, window));
 			}, this.HasMultipleSessions);

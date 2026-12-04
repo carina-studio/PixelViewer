@@ -1,4 +1,5 @@
 using Carina.PixelViewer.ViewModels;
+using CarinaStudio;
 using NUnit.Framework;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -55,6 +56,90 @@ class WorkspaceTests : BaseTests
 				await DeleteFileAsync(filePath);
 			this.sourceFilePaths.Clear();
 		});
+	}
+
+
+	/// <summary>
+	/// Test for duplicating a session which shows a frame sequence.
+	/// </summary>
+	[Test]
+	public void DuplicatingFrameSequenceTest()
+	{
+		this.TestOnApplicationThread(async () =>
+		{
+			// open frame sequence
+			var workspace = this.CreateWorkspace();
+			var session = workspace.CreateAndAttachSession();
+			workspace.ActivatedSession = session;
+			var frameFilePaths = new[] { this.GenerateSourceFile(), this.GenerateSourceFile(), this.GenerateSourceFile() };
+			session.OpenSourceFilesCommand.Execute(new Session.SourceFilesParam { FileNames = frameFilePaths });
+			Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 5000), Is.True, "Cannot open files as frame sequence.");
+			Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.FrameCount), 3L, 5000), Is.True, "Number of frames should be number of files.");
+			session.FrameNumber = 2;
+
+			// duplicate
+			var duplicate = await workspace.DuplicateSessionAsync(session, 1, null);
+			Assert.That(duplicate, Is.Not.Null);
+
+			// check duplicate
+			Assert.That(await this.WaitForPropertyAsync(duplicate.AsNonNull(), nameof(Session.FrameCount), 3L, 5000), Is.True, "The duplicate should keep all files of the frame sequence.");
+			Assert.That(await this.WaitForPropertyAsync(duplicate.AsNonNull(), nameof(Session.FrameNumber), 2L, 5000), Is.True, "The duplicate should show the same frame.");
+			Assert.That(duplicate.AsNonNull().IsSourceOpened, Is.True, "The duplicate should open the frame sequence.");
+			Assert.That(duplicate.SourceFileName, Is.Null, "The duplicate should open the files as frame sequence rather than a single file.");
+		});
+	}
+
+
+	/// <summary>
+	/// Test for duplicating a session right after it.
+	/// </summary>
+	[Test]
+	public void DuplicatingSessionTest()
+	{
+		this.TestOnApplicationThread(async () =>
+		{
+			// prepare session
+			var workspace = this.CreateWorkspace();
+			var session = workspace.CreateAndAttachSession();
+			var nextSession = workspace.CreateAndAttachSession();
+			workspace.ActivatedSession = session;
+			await this.OpenSourceFileAsync(session);
+			session.BrightnessAdjustment = 0.5;
+			session.CustomTitle = "Title";
+
+			// duplicate
+			var duplicate = await workspace.DuplicateSessionAsync(session, 1, "Title (2)");
+			Assert.That(duplicate, Is.Not.Null.And.Not.SameAs(session));
+
+			// check workspace
+			Assert.That(workspace.Sessions, Is.EqualTo(new[] { session, duplicate, nextSession }), "The duplicate should be placed right after the session.");
+			Assert.That(workspace.ActivatedSession, Is.SameAs(duplicate));
+			Assert.That(duplicate.AsNonNull().Owner, Is.SameAs(workspace));
+
+			// check titles
+			Assert.That(duplicate.CustomTitle, Is.EqualTo("Title (2)"));
+			Assert.That(session.CustomTitle, Is.EqualTo("Title"), "Title of the session should be kept.");
+
+			// check state of duplicate
+			Assert.That(await this.WaitForPropertyAsync(duplicate, nameof(Session.BrightnessAdjustment), 0.5, 5000), Is.True, "The duplicate should keep the filters.");
+			Assert.That(duplicate.IsSourceOpened, Is.True, "The duplicate should open the source.");
+			Assert.That(duplicate.SourceFileName, Is.EqualTo(session.SourceFileName));
+			Assert.That(duplicate.ImageRenderer, Is.SameAs(session.ImageRenderer));
+			Assert.That(duplicate.ImageWidth, Is.EqualTo(session.ImageWidth));
+			Assert.That(duplicate.ImageHeight, Is.EqualTo(session.ImageHeight));
+		});
+	}
+
+
+	// Generate a source file which is deleted after the test.
+	string GenerateSourceFile()
+	{
+		using var stream = this.CreateCacheFile();
+		var data = new byte[1 << 12];
+		this.Random.NextBytes(data);
+		stream.Write(data);
+		this.sourceFilePaths.Add(stream.Name);
+		return stream.Name;
 	}
 
 
@@ -141,18 +226,56 @@ class WorkspaceTests : BaseTests
 	async Task OpenSourceFileAsync(Session session)
 	{
 		// generate source file
-		string filePath;
-		using (var stream = this.CreateCacheFile())
-		{
-			var data = new byte[1 << 12];
-			this.Random.NextBytes(data);
-			stream.Write(data);
-			filePath = stream.Name;
-		}
-		this.sourceFilePaths.Add(filePath);
+		var filePath = this.GenerateSourceFile();
 
 		// open source file
 		session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = filePath });
 		Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 5000), Is.True, "Cannot open source file.");
+	}
+
+
+	/// <summary>
+	/// Test for selecting custom title of the duplicate of a session which is itself a duplicate.
+	/// </summary>
+	[Test]
+	public void SelectingDuplicateCustomTitleOfDuplicateTest()
+	{
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title (2)", [ "Title", "Title (2)" ]), Is.EqualTo("Title (3)"), "A duplicate should continue the counter of its base title instead of appending another one.");
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title (2)", [ "Title (2)" ]), Is.EqualTo("Title (3)"));
+	}
+
+
+	/// <summary>
+	/// Test for selecting custom title of a duplicate with the counter after the largest existing one.
+	/// </summary>
+	[Test]
+	public void SelectingDuplicateCustomTitleWithLargestCounterTest()
+	{
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title", [ "Title", "Title (2)", "Title (5)" ]), Is.EqualTo("Title (6)"), "Gaps between counters should not be refilled.");
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title (5)", [ "Title (2)" ]), Is.EqualTo("Title (6)"), "Counter of the title to duplicate should be taken into account.");
+	}
+
+
+	/// <summary>
+	/// Test for selecting custom title of the duplicate of a session whose title does not end with a counter.
+	/// </summary>
+	[Test]
+	public void SelectingDuplicateCustomTitleWithoutCounterTest()
+	{
+		Assert.That(Workspace.SelectDuplicateCustomTitle("(2)", [ "(2)" ]), Is.EqualTo("(2) (2)"), "A counter without base title should be taken as part of the title.");
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title (0)", [ "Title (0)" ]), Is.EqualTo("Title (0) (2)"), "Zero should not be taken as a counter.");
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title(2)", [ "Title(2)" ]), Is.EqualTo("Title(2) (2)"), "A counter should be separated from its base title.");
+	}
+
+
+	/// <summary>
+	/// Test for selecting custom title of the first duplicate of a session.
+	/// </summary>
+	[Test]
+	public void SelectingFirstDuplicateCustomTitleTest()
+	{
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title", [ "Title" ]), Is.EqualTo("Title (2)"), "The original should be counted as 1.");
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title", []), Is.EqualTo("Title (2)"));
+		Assert.That(Workspace.SelectDuplicateCustomTitle("Title", [ "Title", null, "Other (7)" ]), Is.EqualTo("Title (2)"), "Counters of other base titles should be ignored.");
 	}
 }
