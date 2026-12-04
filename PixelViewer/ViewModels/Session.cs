@@ -777,6 +777,10 @@ class Session : ViewModel<IAppSuiteApplication>
 	/// </summary>
 	public static readonly ObservableProperty<bool> IsSourceOpenedProp = ObservableProperty.Register<Session, bool>(nameof(IsSourceOpened));
 	/// <summary>
+	/// Property of <see cref="IsSourceRestoredFromSavedState"/>.
+	/// </summary>
+	public static readonly ObservableProperty<bool> IsSourceRestoredFromSavedStateProp = ObservableProperty.Register<Session, bool>(nameof(IsSourceRestoredFromSavedState));
+	/// <summary>
 	/// Property of <see cref="IsTileLayoutSupported"/>.
 	/// </summary>
 	public static readonly ObservableProperty<bool> IsTileLayoutSupportedProp = ObservableProperty.Register<Session, bool>(nameof(IsTileLayoutSupported));
@@ -1079,6 +1083,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	bool isImageDimensionsEvaluationNeeded = true;
 	bool isImagePlaneOptionsResetNeeded = true;
 	bool isImageRenderingForced;
+	bool isRestoringSource;
 	readonly int[] pixelStrides = new int[ImageFormat.MaxPlaneCount];
 	readonly ScheduledAction playFrameAction;
 	readonly SortedObservableList<ImageRenderingProfile> profiles = new(CompareProfiles);
@@ -2261,6 +2266,7 @@ class Session : ViewModel<IAppSuiteApplication>
 			this.SetValue(RenderedImageProp, null);
 			this.SetValue(RenderedImageThumbnailProp, null);
 			this.SetValue(IsSourceOpenedProp, false);
+			this.SetValue(IsSourceRestoredFromSavedStateProp, false);
 			this.SetValue(LuminanceHistogramGeometryProp, null);
 			this.canMoveToNextFrame.Update(false);
 			this.canMoveToPreviousFrame.Update(false);
@@ -4087,6 +4093,12 @@ class Session : ViewModel<IAppSuiteApplication>
 
 
 	/// <summary>
+	/// Check whether current source has been opened by restoring saved state rather than by user, such as restoring the state after restarting the application or duplicating the session.
+	/// </summary>
+	public bool IsSourceRestoredFromSavedState => this.GetValue(IsSourceRestoredFromSavedStateProp);
+
+
+	/// <summary>
 	/// Check whether current <see cref="ImageRenderer"/> accepts data stored as tiles.
 	/// </summary>
 	public bool IsTileLayoutSupported => this.GetValue(IsTileLayoutSupportedProp);
@@ -4817,6 +4829,10 @@ class Session : ViewModel<IAppSuiteApplication>
 	// Open image data source produced by the given factory and complete the opening flow.
 	async Task OpenSourceCore(string fileName, Func<Task<IImageDataSource?>> createDataSource)
 	{
+		// take whether the source is being restored from saved state, which applies to the source being opened only
+		var isRestoringSource = this.isRestoringSource;
+		this.isRestoringSource = false;
+
 		// check state
 		if (!this.canOpenSource.Value)
 		{
@@ -4865,6 +4881,8 @@ class Session : ViewModel<IAppSuiteApplication>
 			return;
 		}
 		this.imageDataSource = imageDataSource;
+		if (isRestoringSource)
+			this.SetValue(IsSourceRestoredFromSavedStateProp, true);
 		
 		// update title
 		this.UpdateTitle();
@@ -6830,12 +6848,14 @@ class Session : ViewModel<IAppSuiteApplication>
 		// open source file
 		if (fileName is not null)
 		{
+			this.isRestoringSource = true;
 			await this.OpenSourceFile(new SourceFileParam { FileName = fileName });
 			if (!this.IsSourceOpened)
 				this.Logger.LogError("Unable to restore source file '{fileName}'", fileName);
 		}
 		else if (fileNames.IsNotEmpty())
 		{
+			this.isRestoringSource = true;
 			await this.OpenSourceFiles(new SourceFilesParam { FileNames = fileNames });
 			if (!this.IsSourceOpened)
 				this.Logger.LogError("Unable to restore frame sequence of {count} file(s)", fileNames.Count);

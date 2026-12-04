@@ -1288,6 +1288,62 @@ namespace Carina.PixelViewer.Test.ViewModels
 
 
 		/// <summary>
+		/// Test for telling a source restored from saved state apart from a source opened by user.
+		/// </summary>
+		[Test]
+		public void TestRestoringSourceFromSavedState()
+		{
+			var session = this.session ?? throw new AssertionException("No instance for testing.");
+			this.TestOnApplicationThread(async () =>
+			{
+				// open source by user
+				var fileName = await this.GenerateImageFileAsync("restored_source.png", FileFormats.Png, 64, 48);
+				session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = fileName });
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot open source file.");
+				Assert.That(session.IsSourceRestoredFromSavedState, Is.False, "Source opened by user should not be treated as restored.");
+
+				// restore the source into a new session
+				var savedState = await session.SaveStateForDuplicationAsync();
+				using (var restoredSession = new Session(this.Application, savedState))
+				{
+					Assert.That(await this.WaitForPropertyAsync(restoredSession, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot restore source file.");
+					Assert.That(restoredSession.IsSourceRestoredFromSavedState, Is.True, "Source restored from saved state should be treated as restored.");
+
+					// clear the restored source
+					restoredSession.ClearSourceCommand.Execute(null);
+					Assert.That(await this.WaitForPropertyAsync(restoredSession, nameof(Session.IsSourceOpened), false, 1000), Is.True, "Cannot clear source.");
+					Assert.That(restoredSession.IsSourceRestoredFromSavedState, Is.False, "Clearing source should reset the state.");
+				}
+
+				// restore the source into the same session, then open another source by user
+				await session.RestoreState(savedState);
+				Assert.That(session.IsSourceOpened, Is.True, "Cannot restore source file into the same session.");
+				Assert.That(session.IsSourceRestoredFromSavedState, Is.True, "Source restored into the same session should be treated as restored.");
+				session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = await this.GenerateImageFileAsync("restored_source_2.png", FileFormats.Png, 64, 48) });
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceRestoredFromSavedState), false, 1000), Is.True, "Opening another source by user should reset the state.");
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot open another source file.");
+				Assert.That(session.IsSourceRestoredFromSavedState, Is.False, "Source opened by user after restoring should not be treated as restored.");
+
+				// restore a frame sequence
+				var frameFilePaths = new string[]
+				{
+					await this.GenerateImageFileAsync("restored_frame_1.png", FileFormats.Png, 64, 48),
+					await this.GenerateImageFileAsync("restored_frame_2.png", FileFormats.Png, 64, 48),
+				};
+				session.OpenSourceFilesCommand.Execute(new Session.SourceFilesParam { FileNames = frameFilePaths });
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.FrameCount), 2L, 1000), Is.True, "Cannot open files as frame sequence.");
+				Assert.That(session.IsSourceRestoredFromSavedState, Is.False, "Frame sequence opened by user should not be treated as restored.");
+				savedState = await session.SaveStateForDuplicationAsync();
+				using (var restoredSession = new Session(this.Application, savedState))
+				{
+					Assert.That(await this.WaitForPropertyAsync(restoredSession, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot restore frame sequence.");
+					Assert.That(restoredSession.IsSourceRestoredFromSavedState, Is.True, "Frame sequence restored from saved state should be treated as restored.");
+				}
+			});
+		}
+
+
+		/// <summary>
 		/// Test for taking the smallest step of each filter parameter as an adjustment which can be reset and is kept in the saved state.
 		/// </summary>
 		[Test]
