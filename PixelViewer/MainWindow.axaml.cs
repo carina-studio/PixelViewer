@@ -1,7 +1,9 @@
 //#define DEMO
+//#define ALWAYS_SHOW_SESSION_TAB_CONTEXT_MENU
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -17,6 +19,7 @@ using CarinaStudio.Collections;
 using CarinaStudio.Input;
 using CarinaStudio.Threading;
 using CarinaStudio.Windows.Input;
+using Image = Avalonia.Controls.Image;
 using Key = Avalonia.Input.Key;
 using KeyEventArgs = Avalonia.Input.KeyEventArgs;
 using Microsoft.Extensions.Logging;
@@ -63,6 +66,7 @@ namespace Carina.PixelViewer
 		bool isPerformingContentRelayout;
 		readonly AsTabControl mainTabControl;
 		readonly ObservableList<TabItem> mainTabItems = new();
+		readonly NativeMenu moveToWindowNativeMenu;
 		readonly NotificationPresenter notificationPresenter;
 		readonly List<string> pendingFilesToOpen = [];
 		readonly ScheduledAction relayoutContentAction;
@@ -77,7 +81,6 @@ namespace Carina.PixelViewer
 		{
 			// create commands
 			this.CloseMainTabItemCommand = new Command<TabItem>(this.CloseMainTabItem);
-			this.MoveSessionToNewWorkspaceCommand = new Command<TabItem>(this.MoveSessionToNewWorkspace);
 			this.ResetSessionTitleCommand = new Command<TabItem>(this.ResetSessionTitle);
 			this.SetCustomSessionTitleCommand = new Command<TabItem>(this.SetCustomSessionTitle);
 
@@ -98,6 +101,10 @@ namespace Carina.PixelViewer
 			AvaloniaXamlLoader.Load(this);
 			if (Platform.IsMacOS)
 				NativeMenu.SetMenu(this, (NativeMenu)this.Resources["nativeMenu"].AsNonNull());
+			this.moveToWindowNativeMenu = ((NativeMenu)this.Resources["moveToWindowNativeMenu"].AsNonNull()).Also(it =>
+			{
+				it.NeedsUpdate += (_, _) => this.UpdateMoveToWindowNativeMenu();
+			});
 #if !DEBUG
 			// Edit Configurations is a development tool, remove it from the Tools menu in release builds
 			if (Platform.IsMacOS)
@@ -196,6 +203,36 @@ namespace Carina.PixelViewer
 		}
 
 
+		// Attach given session of another window at given position, then activate it and the window.
+		void AttachSessionFromOtherWindow(Session session, int index)
+		{
+			// check state
+			if (this.DataContext is not Workspace workspace
+			    || session.Owner is not Workspace srcWorkspace
+			    || srcWorkspace == workspace)
+			{
+				return;
+			}
+			var srcIndex = srcWorkspace.Sessions.IndexOf(session);
+			if (srcIndex < 0)
+				return;
+
+			// attach to workspace and activate
+			using (this.mainTabControl.EnterMovingItemScope(srcIndex, index))
+			{
+				// [Workaround] prevent unexpected content flickering in tab, but selecting the tab item for creating new tab creates a session, the tab item of the session is selected once it is added instead
+				if (index < this.mainTabItems.Count - 1)
+					this.mainTabControl.SelectedIndex = index;
+				workspace.AttachSession(index, session);
+				workspace.ActivatedSession = session;
+				this.ActivateAndBringToFront();
+			}
+
+			// [Workaround] Sometimes the content of tab item will gone after moving tab item
+			this.RefreshMainTabItemContent();
+		}
+
+
 		// Create tab item for given session.
 		TabItem AttachTabItemToSession(Session session)
 		{
@@ -207,8 +244,14 @@ namespace Carina.PixelViewer
 
 			// create tab item header
 			var header = this.DataTemplates[0].Build(session);
-			if (Platform.IsMacOS)
-				header?.Let(it => it.ContextMenu = null);
+			if (header is not null)
+			{
+#if !ALWAYS_SHOW_SESSION_TAB_CONTEXT_MENU
+				if (Platform.IsMacOS)
+					header.ContextMenu = null;
+#endif
+				header.ContextMenu?.Let(contextMenu => { contextMenu.Opening += (_, _) => this.UpdateMoveToWindowMenuItems(contextMenu, session); });
+			}
 
 			// create tab item
 			var tabItem = new TabItem
@@ -230,6 +273,66 @@ namespace Carina.PixelViewer
 			this.attachedActivatedSession = session;
 			session.PropertyChanged += this.OnActivatedSessionPropertyChanged;
 			this.UpdateCanShowTaskbarIconProgress();
+		}
+
+
+		// Build menu items for selecting the window to move or copy a session to.
+		IList<Control> BuildTargetWindowMenuItems(Action<MainWindow?> selectWindow, bool canSelectNewWindow)
+		{
+			// add other windows
+			var menuItems = new List<Control>();
+			foreach (var window in this.SelectTargetWindows())
+			{
+				menuItems.Add(new MenuItem().Also(it =>
+				{
+					// select window when clicked
+					it.Click += (_, _) => selectWindow(window);
+
+					// prevent underscores in the header from being treated as access keys
+					it.Header = this.GetTargetWindowMenuItemHeader(window).Replace("_", "__");
+				}));
+			}
+
+			// add new window
+			if (menuItems.IsNotEmpty())
+				menuItems.Add(new Separator());
+			menuItems.Add(new MenuItem().Also(it =>
+			{
+				it.BindToResource(HeaderedSelectingItemsControl.HeaderProperty, this, "String/MainWindow.NewWindow");
+				it.Click += (_, _) => selectWindow(null);
+				it.Icon = new Image().Also(icon =>
+				{
+					icon.Classes.Add("MenuItem_Icon");
+					icon.BindToResource(Image.SourceProperty, this, "Image/Icon.AddWindow");
+				});
+				it.IsEnabled = canSelectNewWindow;
+			}));
+			return menuItems;
+		}
+
+
+		// Build native menu items for selecting the window to move or copy a session to.
+		IList<NativeMenuItemBase> BuildTargetWindowNativeMenuItems(Action<MainWindow?> selectWindow, bool canSelectNewWindow)
+		{
+			// add other windows
+			var menuItems = new List<NativeMenuItemBase>();
+			foreach (var window in this.SelectTargetWindows())
+			{
+				menuItems.Add(new NativeMenuItem(this.GetTargetWindowMenuItemHeader(window)).Also(it =>
+				{
+					it.Click += (_, _) => selectWindow(window);
+				}));
+			}
+
+			// add new window
+			if (menuItems.IsNotEmpty())
+				menuItems.Add(new NativeMenuItemSeparator());
+			menuItems.Add(new NativeMenuItem(this.Application.GetStringNonNull("MainWindow.NewWindow")).Also(it =>
+			{
+				it.Click += (_, _) => selectWindow(null);
+				it.IsEnabled = canSelectNewWindow;
+			}));
+			return menuItems;
 		}
 
 
@@ -348,39 +451,39 @@ namespace Carina.PixelViewer
 		}
 
 
+		// Get header of menu item which represents given window.
+		string GetTargetWindowMenuItemHeader(MainWindow window)
+		{
+			var workspace = window.DataContext as Workspace;
+			var title = workspace?.ActivatedSession?.Title ?? this.Application.GetStringNonNull("Session.EmptyTitle");
+			var sessionCount = workspace?.Sessions.Count ?? 0;
+			return sessionCount > 1
+				? this.Application.GetFormattedString("MainWindow.WindowMenuItem", title, sessionCount)
+				: title;
+		}
+
+
 		/// <summary>
 		/// Check whether at least 2 sessions are hosted by the window or not.
 		/// </summary>
 		public bool HasMultipleSessions => this.GetValue(HasMultipleSessionsProperty);
 
 
-		/// <summary>
-		/// Move current session to new workspace.
-		/// </summary>
-		public async Task MoveCurrentSessionToNewWorkspace()
+		// Move given session to a new window.
+		async Task MoveSessionToNewWindowAsync(Session session)
 		{
-			if (this.mainTabControl.SelectedItem is TabItem tabItem)
-				await this.MoveSessionToNewWorkspace(tabItem);
-		}
-
-
-		// Move given session to new workspace.
-		async Task MoveSessionToNewWorkspace(TabItem tabItem)
-        {
-			// check state
-			if (tabItem.DataContext is not Session session)
-				return;
-
-			// create new window
 			if (!await this.Application.ShowMainWindowAsync(newWindow =>
-            {
+			{
 				if (newWindow.DataContext is Workspace newWorkspace)
 					MoveSessionToNewWorkspace(session, newWorkspace);
 			}))
 			{
 				this.Logger.LogError("Unable to create new main window for session to be moved");
 			}
-        }
+		}
+
+
+		// Move given session to the workspace of a new window.
 		static void MoveSessionToNewWorkspace(Session session, Workspace newWorkspace)
 		{
 			// find empty session
@@ -396,10 +499,26 @@ namespace Carina.PixelViewer
 		}
 
 
-		/// <summary>
-		/// Command to move given session to new workspace.
-		/// </summary>
-		public ICommand MoveSessionToNewWorkspaceCommand { get; }
+		// Move given session to given window, or to a new window if the window is null.
+		void MoveSessionToWindow(Session session, MainWindow? window)
+		{
+			// check state
+			if (session.Owner != this.DataContext)
+				return;
+
+			// move to new window
+			if (window is null)
+			{
+				if (this.HasMultipleSessions)
+					_ = this.MoveSessionToNewWindowAsync(session);
+				return;
+			}
+
+			// move to window
+			if (window.IsClosed || window.DataContext is not Workspace workspace)
+				return;
+			window.AttachSessionFromOtherWindow(session, workspace.Sessions.Count);
+		}
 
 
 		// Called when property of activated session changed.
@@ -629,6 +748,7 @@ namespace Carina.PixelViewer
 				// move session
 				if (srcWorkspace == this.DataContext)
 				{
+					// move in the window
 					if (srcIndex != targetIndex && srcIndex + 1 != targetIndex)
 					{
 						if (srcIndex < targetIndex)
@@ -646,27 +766,12 @@ namespace Carina.PixelViewer
 							srcWorkspace.MoveSession(srcIndex, targetIndex);
 						}
 					}
-				}
-				else if (this.DataContext is Workspace targetWorkspace)
-				{
-					// attach to target workspace
-					using var _ = this.mainTabControl.EnterMovingItemScope(srcIndex, targetIndex);
-					// [Workaround] prevent unexpected content flickering in tab
-					this.mainTabControl.SelectedIndex = targetIndex;
-					targetWorkspace.AttachSession(targetIndex, session);
-					targetWorkspace.ActivatedSession = session;
-					
-					// activate
-					this.ActivateAndBringToFront();
-				}
 
-				// [Workaround] Sometimes the content of tab item will gone after moving tab item
-				(this.Content as Control)?.Let(it =>
-				{
-					var margin = it.Margin;
-					it.Margin = new(0, 0, 0, -1);
-					this.SynchronizationContext.Post(() => it.Margin = margin);
-				});
+					// [Workaround] Sometimes the content of tab item will gone after moving tab item
+					this.RefreshMainTabItemContent();
+				}
+				else
+					this.AttachSessionFromOtherWindow(session, targetIndex);
 
 				// complete
 				e.Handled = true;
@@ -692,12 +797,12 @@ namespace Carina.PixelViewer
 			}
 			else
 			{
-				// update activated session
+				// update activated session, a tab item whose session has been detached from the workspace activates nothing
 				var sessionControl = this.mainTabControl.SelectedItem as Control;
 				var session = sessionControl?.DataContext as Session;
 				(this.DataContext as Workspace)?.Let(workspace =>
 				{
-					workspace.ActivatedSession = session;
+					workspace.ActivatedSession = session?.Owner == workspace ? session : null;
 				});
 
 				// focus on content later to make sure that view has been attached to visual tree
@@ -812,6 +917,10 @@ namespace Carina.PixelViewer
 					this.areNativeMenuItemHeadersRefreshNeeded = false;
 					this.RefreshNativeMenuItemHeaders();
 				}
+
+				// update native menu of other windows to move session to before it opens
+				if (this.IsActive && Platform.IsMacOS)
+					this.UpdateMoveToWindowNativeMenu();
 			}
 		}
 
@@ -985,6 +1094,17 @@ namespace Carina.PixelViewer
 		}
 
 
+		// Refresh content of tab items.
+		// [Workaround] Sometimes the content of tab item will gone after moving tab item
+		void RefreshMainTabItemContent() =>
+			(this.Content as Control)?.Let(it =>
+			{
+				var margin = it.Margin;
+				it.Margin = new(0, 0, 0, -1);
+				this.SynchronizationContext.Post(() => it.Margin = margin);
+			});
+
+
 		// Refresh headers of native menu items.
 		// [Workaround] Headers of first level menu items won't be refreshed while window is inactive
 		void RefreshNativeMenuItemHeaders()
@@ -1018,6 +1138,14 @@ namespace Carina.PixelViewer
 		/// Command to reset title of session.
 		/// </summary>
 		public ICommand ResetSessionTitleCommand { get; }
+
+
+		// Select other windows which a session can be moved or copied to, from the most recently active one.
+		IList<MainWindow> SelectTargetWindows() =>
+			this.Application.RecentlyActiveMainWindows.ToArray()
+				.OfType<MainWindow>()
+				.Where(it => it != this && !it.IsClosed)
+				.ToArray();
 
 
 		/// <summary>
@@ -1103,6 +1231,32 @@ namespace Carina.PixelViewer
 
 			// update state of taskbar icon
 			this.updateTitleBarAction.Schedule();
+		}
+
+
+		// Update menu items of the context menu of a tab item for moving its session to other windows.
+		void UpdateMoveToWindowMenuItems(ContextMenu contextMenu, Session session)
+		{
+			// find menu item
+			if (contextMenu.Items.OfType<MenuItem>().FirstOrDefault(it => it.Name == "moveToWindowMenuItem") is not { } moveToWindowMenuItem)
+				return;
+
+			// update menu items
+			moveToWindowMenuItem.Items.Clear();
+			foreach (var menuItem in this.BuildTargetWindowMenuItems(window => this.MoveSessionToWindow(session, window), this.HasMultipleSessions))
+				moveToWindowMenuItem.Items.Add(menuItem);
+		}
+
+
+		// Update menu items of native menu for moving the current session to other windows.
+		void UpdateMoveToWindowNativeMenu()
+		{
+			var menuItems = this.BuildTargetWindowNativeMenuItems(window =>
+			{
+				(this.DataContext as Workspace)?.ActivatedSession?.Let(session => this.MoveSessionToWindow(session, window));
+			}, this.HasMultipleSessions);
+			this.moveToWindowNativeMenu.Items.Clear();
+			this.moveToWindowNativeMenu.Items.AddAll(menuItems);
 		}
 	}
 }

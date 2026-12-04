@@ -8,6 +8,7 @@
         xmlns:appViewModels="using:Carina.PixelViewer.ViewModels"
 		xmlns:asControls="using:CarinaStudio.AppSuite.Controls"
 		xmlns:asConverters="using:CarinaStudio.AppSuite.Converters"
+        xmlns:asXaml="using:CarinaStudio.AppSuite.Xaml"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Carina.PixelViewer.MainWindow"
         x:DataType="{x:Type appViewModels:Workspace}"
@@ -37,9 +38,14 @@
 						</MenuItem>
 						<MenuItem Command="{Binding #window.ResetSessionTitleCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/MainWindow.ResetSessionTitle}" IsEnabled="{Binding CustomTitle, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}"/>
 						<Separator/>
-						<MenuItem Command="{Binding #window.MoveSessionToNewWorkspaceCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.OpenInNewWindow}" IsEnabled="{Binding #window.HasMultipleSessions}">
+						<MenuItem Name="moveToWindowMenuItem"
+						          Header="{DynamicResource String/MainWindow.MoveSessionToWindow}"
+						          IsEnabled="{asXaml:OrBindings
+						              {Binding #window.HasMultipleMainWindows},
+						              {Binding #window.HasMultipleSessions}
+						          }">
 							<MenuItem.Icon>
-								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.AddWindow}"/>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.MoveToWindow}"/>
 							</MenuItem.Icon>
 						</MenuItem>
 						<Separator/>
@@ -122,6 +128,7 @@
 	<Window.Resources>
 
 		<!-- Native menu -->
+		<NativeMenu x:Key="moveToWindowNativeMenu"/>
 		<NativeMenu x:Key="nativeMenu">
 			<NativeMenuItem Header="{DynamicResource String/MainWindow.Windows}">
 				<NativeMenuItem.Menu>
@@ -142,7 +149,12 @@
 						<NativeMenuItem Command="{Binding #window.SetCurrentCustomSessionTitle}" Header="{DynamicResource String/MainWindow.SetCustomSessionTitle}"/>
 						<NativeMenuItem Command="{Binding #window.ResetCurrentSessionTitle}" Header="{DynamicResource String/MainWindow.ResetSessionTitle}" IsEnabled="{Binding ActivatedSession.CustomTitle, Converter={x:Static aConverters:ObjectConverters.IsNotNull}, FallbackValue=False}"/>
 						<NativeMenuItemSeparator/>
-						<NativeMenuItem Command="{Binding #window.MoveCurrentSessionToNewWorkspace}" Header="{DynamicResource String/Common.OpenInNewWindow}" IsEnabled="{Binding #window.HasMultipleSessions}"/>
+						<NativeMenuItem Header="{DynamicResource String/MainWindow.MoveSessionToWindow}"
+						                IsEnabled="{asXaml:OrBindings
+						                    {Binding #window.HasMultipleMainWindows},
+						                    {Binding #window.HasMultipleSessions}
+						                }"
+						                Menu="{StaticResource moveToWindowNativeMenu}"/>
 						<NativeMenuItemSeparator/>
 						<NativeMenuItem Command="{Binding #window.CloseCurrentMainTabItem}" Header="{DynamicResource String/Common.CloseTab}" Gesture="Cmd+W"/>
 					</NativeMenu>

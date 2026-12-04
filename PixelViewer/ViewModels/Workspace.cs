@@ -357,7 +357,11 @@ namespace Carina.PixelViewer.ViewModels
 				if (newSession != null && !this.sessions.Contains(newSession))
 				{
 					this.Logger.LogError("Invalid session: {newSession}", newSession);
-					this.SynchronizationContext.Post(() => this.ActivatedSession = null);
+					this.SynchronizationContext.Post(() =>
+					{
+						if (!this.IsDisposed)
+							this.ActivatedSession = null;
+					});
 					return;
 				}
 
