@@ -6776,8 +6776,11 @@ class Session : ViewModel<IAppSuiteApplication>
 		// load other state
 		if (savedState.TryGetProperty(nameof(CustomTitle), out jsonProperty) && jsonProperty.ValueKind == JsonValueKind.String)
 			this.SetValue(CustomTitleProp, jsonProperty.GetString());
-		
-		// restore size and visibility of histograms before opening the source (opening the source may block for a while)
+
+		// restore size and visibility of side panels and histograms before opening the source (opening the source may block for a while)
+		this.SetValue(RenderingParametersPanelSizeProp, renderingParamsPanelSize);
+		this.SetValue(IsFilterPanelVisibleProp, isFilterPanelVisible);
+		this.SetValue(IsRenderingParametersPanelVisibleProp, isRenderingParamsPanelVisible);
 		this.SetValue(HistogramsPanelSizeProp, histogramsPanelSize);
 		this.SetValue(IsHistogramMeanMarkerVisibleProp, isHistogramMeanMarkerVisible);
 		this.SetValue(IsHistogramsVisibleProp, isHistogramsVisible);
@@ -6858,9 +6861,6 @@ class Session : ViewModel<IAppSuiteApplication>
 		this.SetValue(ImageDisplayRotationProp, rotation);
 		this.SetValue(IsImageFlippedXProp, isImageFlippedX);
 		this.SetValue(IsImageFlippedYProp, isImageFlippedY);
-		this.SetValue(RenderingParametersPanelSizeProp, renderingParamsPanelSize);
-		this.SetValue(IsFilterPanelVisibleProp, isFilterPanelVisible);
-		this.SetValue(IsRenderingParametersPanelVisibleProp, isRenderingParamsPanelVisible);
 		this.SetValue(RequestedImageDisplayScaleProp, scale);
 
 		this.Logger.LogWarning("State restored");

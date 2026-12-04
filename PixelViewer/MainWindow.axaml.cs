@@ -72,6 +72,7 @@ namespace Carina.PixelViewer
 		readonly List<string> pendingFilesToOpen = [];
 		readonly ScheduledAction relayoutContentAction;
 		readonly ScheduledAction showTaskbarIconProgressAction;
+		readonly ScheduledAction updateTargetWindowNativeMenusAction;
 		readonly ScheduledAction updateTitleBarAction;
 
 
@@ -173,6 +174,7 @@ namespace Carina.PixelViewer
 				this.canShowTaskbarIconProgress = true;
 				this.updateTitleBarAction!.Execute();
 			});
+			this.updateTargetWindowNativeMenusAction = new(this.UpdateTargetWindowNativeMenus);
 			this.updateTitleBarAction = new(() =>
 			{
 				if (this.IsClosed)
@@ -196,6 +198,8 @@ namespace Carina.PixelViewer
 			this.AddHandler(KeyUpEvent, this.OnPreviewKeyUp, RoutingStrategies.Tunnel);
 
 			// attach to application
+			if (Platform.IsMacOS)
+				(this.Application.RecentlyActiveMainWindows as INotifyCollectionChanged)?.Let(it => it.CollectionChanged += this.OnRecentlyActiveMainWindowsChanged);
 			this.Application.StringsUpdated += this.OnApplicationStringsUpdated;
 		}
 		
@@ -469,20 +473,22 @@ namespace Carina.PixelViewer
 		// Duplicate given session to a new window.
 		async Task DuplicateSessionToNewWindowAsync(Session session, string? customTitle)
 		{
-			// create new window
-			Workspace? newWorkspace = null;
+			// the view-model of the new window is available only when the window-created action is called, which happens after the window has been created
 			if (!await this.Application.ShowMainWindowAsync(newWindow =>
 			{
-				newWorkspace = newWindow.DataContext as Workspace;
+				if (newWindow.DataContext is Workspace newWorkspace)
+					_ = this.DuplicateSessionToNewWorkspaceAsync(session, newWorkspace, customTitle);
 			}))
 			{
 				this.Logger.LogError("Unable to create new main window for session to be duplicated");
-				return;
 			}
-			if (newWorkspace is null)
-				return;
+		}
 
-			// duplicate session in place of the empty session
+
+		// Duplicate given session to the workspace of a new window, in place of its empty session.
+		async Task DuplicateSessionToNewWorkspaceAsync(Session session, Workspace newWorkspace, string? customTitle)
+		{
+			// duplicate session
 			var emptySession = newWorkspace.Sessions.FirstOrDefault();
 			try
 			{
@@ -494,6 +500,8 @@ namespace Carina.PixelViewer
 				this.Logger.LogError(ex, "Unable to duplicate session {session} to new window", session);
 				return;
 			}
+
+			// close empty session
 			if (emptySession is not null && emptySession.Owner == newWorkspace)
 				_ = newWorkspace.DetachAndCloseSession(emptySession);
 		}
@@ -649,6 +657,10 @@ namespace Carina.PixelViewer
 				case nameof(Session.IsProcessingImage):
 					this.UpdateCanShowTaskbarIconProgress();
 					break;
+				case nameof(Session.IsSourceOpened):
+					if (Platform.IsMacOS)
+						this.updateTargetWindowNativeMenusAction.Schedule();
+					break;
             }
 		}
 
@@ -711,7 +723,12 @@ namespace Carina.PixelViewer
 			}
 			
 			// detach from application
+			if (Platform.IsMacOS)
+				(this.Application.RecentlyActiveMainWindows as INotifyCollectionChanged)?.Let(it => it.CollectionChanged -= this.OnRecentlyActiveMainWindowsChanged);
 			this.Application.StringsUpdated -= this.OnApplicationStringsUpdated;
+
+			// cancel updating native menus
+			this.updateTargetWindowNativeMenusAction.Cancel();
 
 			// call base
 			base.OnClosed(e);
@@ -1036,9 +1053,14 @@ namespace Carina.PixelViewer
 
 				// update native menus of other windows to move or copy session to before they open
 				if (this.IsActive && Platform.IsMacOS)
-					this.UpdateTargetWindowNativeMenus();
+					this.updateTargetWindowNativeMenusAction.Execute();
 			}
 		}
+
+
+		// Called when list of recently active main windows changed.
+		void OnRecentlyActiveMainWindowsChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+			this.updateTargetWindowNativeMenusAction.Schedule();
 
 
 		// Called when collection of sessions has been changed.
@@ -1105,6 +1127,8 @@ namespace Carina.PixelViewer
 				} 
 			}
 			this.SetValue(HasMultipleSessionsProperty, (this.DataContext as Workspace)?.Sessions.Count > 1);
+			if (Platform.IsMacOS)
+				this.updateTargetWindowNativeMenusAction.Schedule();
 		}
 
 
@@ -1150,6 +1174,8 @@ namespace Carina.PixelViewer
 					this.AttachToActivatedSession(activatedSession);
 				else
 					this.DetachFromActivatedSession();
+				if (Platform.IsMacOS)
+					this.updateTargetWindowNativeMenusAction.Schedule();
 			}
         }
 
@@ -1377,11 +1403,16 @@ namespace Carina.PixelViewer
 		// Update menu items of native menus for moving or copying the current session to other windows.
 		void UpdateTargetWindowNativeMenus()
 		{
-			// update menu for copying session
+			// update menu for copying session, its items are disabled when nothing can be copied because macOS keeps a menu item with submenu enabled
 			var menuItems = this.BuildTargetWindowNativeMenuItems(window =>
 			{
 				(this.DataContext as Workspace)?.ActivatedSession?.Let(session => this.DuplicateSessionToWindow(session, window));
 			}, true);
+			if ((this.DataContext as Workspace)?.ActivatedSession?.IsSourceOpened != true)
+			{
+				foreach (var menuItem in menuItems.OfType<NativeMenuItem>())
+					menuItem.IsEnabled = false;
+			}
 			this.duplicateToWindowNativeMenu.Items.Clear();
 			this.duplicateToWindowNativeMenu.Items.AddAll(menuItems);
 

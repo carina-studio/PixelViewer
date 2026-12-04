@@ -1885,6 +1885,10 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			case nameof(Session.RenderedImageThumbnail):
 				this.updateEffectiveRenderedImageAction.Execute();
 				break;
+			case nameof(Session.RenderingParametersPanelSize):
+				// follow the width set without dragging the splitter, such as when restoring state
+				this.UpdateSidePanelState(session);
+				break;
 			case nameof(Session.IsAlphaChannelAvailable):
 			case nameof(Session.SelectedRenderedImagePixelColor):
 			case nameof(Session.SourceImageEffectiveBits):
