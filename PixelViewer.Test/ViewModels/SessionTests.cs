@@ -8,6 +8,7 @@ using Carina.PixelViewer.ViewModels;
 using CarinaStudio;
 using CarinaStudio.Windows.Input;
 using NUnit.Framework;
+using SkiaSharp;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
@@ -1283,6 +1284,49 @@ namespace Carina.PixelViewer.Test.ViewModels
 					session.BrightnessAdjustment = 0;
 					await DeleteFileAsync(filePath);
 				}
+			});
+		}
+
+
+		/// <summary>
+		/// Test for restoring the color space embedded in the source, which cannot be found by its name in the registry of color spaces.
+		/// </summary>
+		[Test]
+		public void TestRestoringEmbeddedColorSpaceFromSavedState()
+		{
+			var session = this.session ?? throw new AssertionException("No instance for testing.");
+			this.TestOnApplicationThread(async () =>
+			{
+				// generate PNG file with an ICC profile which matches no built-in color space
+				var srgbMatrix = SKColorSpaceXyz.Srgb;
+				var matrix = new SKColorSpaceXyz(
+					srgbMatrix[0, 0] * 0.9f, srgbMatrix[1, 0], srgbMatrix[2, 0],
+					srgbMatrix[0, 1], srgbMatrix[1, 1] * 0.95f, srgbMatrix[2, 1],
+					srgbMatrix[0, 2], srgbMatrix[1, 2], srgbMatrix[2, 2] * 1.1f);
+				var embeddedColorSpace = ColorSpace.FromMatrixToXyz(ColorSpaceSource.Embedded, "Embedded Test Color Space", matrix, SKColorSpaceTransferFn.Srgb, null);
+				Assert.That(ColorSpace.TryGetBuiltInColorSpace(embeddedColorSpace, out _), Is.False, "Color space to embed should match no built-in color space.");
+				string fileName;
+				using (var stream = this.CreateCacheFile())
+					fileName = Path.Combine(Path.GetDirectoryName(stream.Name).AsNonNull(), "embedded_color_space.png");
+				using (var bitmapBuffer = new BitmapBuffer(BitmapFormat.Bgra32, ColorSpace.Default, 64, 48))
+				{
+					ImageEncoders.TryGetEncoderByFormat(FileFormats.Png, out var encoder);
+					await encoder.AsNonNull().EncodeAsync(bitmapBuffer, new CarinaStudio.IO.FileStreamProvider(fileName), new ImageEncodingOptions { ColorSpace = embeddedColorSpace }, CancellationToken.None);
+				}
+
+				// open source
+				session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = fileName });
+				Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot open source file.");
+				Assert.That(session.ColorSpace.IsEmbedded, Is.True, "Color space embedded in the source should be selected.");
+				var colorSpace = session.ColorSpace;
+
+				// restore the source into a new session
+				var savedState = await session.SaveStateForDuplicationAsync();
+				using var restoredSession = new Session(this.Application, null);
+				await restoredSession.RestoreState(savedState);
+				Assert.That(restoredSession.IsSourceOpened, Is.True, "Cannot restore source file.");
+				Assert.That(restoredSession.ColorSpace.IsEmbedded, Is.True, "Color space embedded in the source should be restored.");
+				Assert.That(restoredSession.ColorSpace, Is.EqualTo(colorSpace), "Restored color space should be the one embedded in the source.");
 			});
 		}
 

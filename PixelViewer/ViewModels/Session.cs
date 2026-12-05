@@ -978,6 +978,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	/// </summary>
 	public const int MinFramePlaybackRate = 1;
 	const int FilterParamsSelectionSampleCount = 256 * 256;
+	const string IsColorSpaceEmbeddedStateKey = "IsColorSpaceEmbedded";
 	const double MaxEmbeddedThumbnailAspectRatioDifference = 0.02;
 	const double MinFilterParamValueDifference = 0.001;
 	const int ReleaseCachedImagesDelay = 3000;
@@ -6592,7 +6593,8 @@ class Session : ViewModel<IAppSuiteApplication>
 		var framePaddingSize = 0L;
 		var byteOrdering = ByteOrdering.BigEndian;
 		var yuvToBgraConverter = this.YuvToBgraConverter;
-		var colorSpace = ColorSpace.Default;
+		string? colorSpaceName = null;
+		var isColorSpaceEmbedded = false;
 		var useLinearColorSpace = false;
 		var demosaicingAlgorithm = this.SelectDefaultDemosaicingAlgorithm(this.BayerPattern);
 		var width = 1;
@@ -6629,8 +6631,10 @@ class Session : ViewModel<IAppSuiteApplication>
 		{ }
 		if (savedState.TryGetProperty(nameof(YuvToBgraConverter), out jsonProperty))
 			YuvToBgraConverter.TryGetByName(jsonProperty.GetString(), out yuvToBgraConverter);
-		if (savedState.TryGetProperty(nameof(ColorSpace), out jsonProperty))
-			ColorSpace.TryGetColorSpace(jsonProperty.GetString().AsNonNull(), out colorSpace);
+		if (savedState.TryGetProperty(nameof(ColorSpace), out jsonProperty) && jsonProperty.ValueKind == JsonValueKind.String)
+			colorSpaceName = jsonProperty.GetString();
+		if (savedState.TryGetProperty(IsColorSpaceEmbeddedStateKey, out jsonProperty))
+			isColorSpaceEmbedded = jsonProperty.ValueKind == JsonValueKind.True;
 		if (savedState.TryGetProperty(nameof(UseLinearColorSpace), out jsonProperty))
 			useLinearColorSpace = jsonProperty.ValueKind == JsonValueKind.True;
 		if (savedState.TryGetProperty(nameof(DemosaicingAlgorithm), out jsonProperty) && jsonProperty.ValueKind == JsonValueKind.String)
@@ -6864,6 +6868,25 @@ class Session : ViewModel<IAppSuiteApplication>
 		// apply profile
 		if (profile is not null)
 			this.SetValue(ProfileProp, profile);
+
+		// select color space after opening the source and applying the profile, so that the color space embedded in the source, which is named differently each time the source is opened, and the one of screen, which are known by the session only, can be restored
+		var colorSpace = ColorSpace.Default;
+		if (isColorSpaceEmbedded)
+		{
+			var embeddedColorSpace = this.colorSpaces.FirstOrDefault(it => it.IsEmbedded);
+			if (embeddedColorSpace is not null)
+				colorSpace = embeddedColorSpace;
+			else
+				this.Logger.LogWarning("Cannot find embedded color space to restore");
+		}
+		else if (colorSpaceName is not null)
+		{
+			var sessionColorSpace = this.colorSpaces.FirstOrDefault(it => it.Name == colorSpaceName);
+			if (sessionColorSpace is not null)
+				colorSpace = sessionColorSpace;
+			else if (!ColorSpace.TryGetColorSpace(colorSpaceName, out colorSpace))
+				this.Logger.LogWarning("Cannot find color space '{name}' to restore", colorSpaceName);
+		}
 
 		// apply rendering parameters
 		if (renderer is not null)
@@ -7336,6 +7359,8 @@ class Session : ViewModel<IAppSuiteApplication>
 		writer.WriteString(nameof(ByteOrdering), this.ByteOrdering.ToString());
 		writer.WriteString(nameof(YuvToBgraConverter), this.YuvToBgraConverter.Name);
 		writer.WriteString(nameof(ColorSpace), this.ColorSpace.Name);
+		if (this.ColorSpace.IsEmbedded)
+			writer.WriteBoolean(IsColorSpaceEmbeddedStateKey, true);
 		if (this.UseLinearColorSpace)
 			writer.WriteBoolean(nameof(UseLinearColorSpace), true);
 		writer.WriteString(nameof(DemosaicingAlgorithm), this.DemosaicingAlgorithm.Id);
