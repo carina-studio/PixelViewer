@@ -17,6 +17,8 @@
 + Added auto brightness adjustment.
 + Added support for temporarily showing the image without filters.
 + Added `ProPhoto RGB` color space.
++ Added support for duplicating a tab, and for moving or duplicating a tab to another window.
++ Added support for opening multiple files in separate windows.
 + Added support for showing color depth and dimensions of image on the status bar.
 
 ## Improvement
