@@ -178,6 +178,17 @@
 	<sys:String x:Key="String/MainWindow.WindowMenuItem">{0} ({1} 個分頁)</sys:String>
 	<sys:String x:Key="String/MainWindow.Windows">視窗</sys:String>
 
+	<!-- MultiFileOpeningDialog -->
+	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence">以畫格序列開啟</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence.Description">將檔案依序作為同一影像的畫格播放。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.Message">您選擇了 {0} 個檔案，想要如何開啟？</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately">分別開啟</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.Description">個別檢視及調整每個檔案。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InCurrentWindow">在目前視窗中</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InSeparateWindows">在不同視窗中</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.TooManyFilesForSeparateWindows">最多只能在不同視窗中開啟 4 個檔案。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.Title">開啟多個檔案</sys:String>
+
 	<!-- Session -->
 	<sys:String x:Key="String/Session.EmptyTitle">空白分頁</sys:String>
 	<sys:String x:Key="String/Session.FrameSequence">畫格序列 ({0})</sys:String>
@@ -295,10 +306,6 @@
 	<sys:String x:Key="String/SessionControl.ScreenColorSpace">螢幕色彩空間</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectedPixel.None">在圖片上移動游標以檢視像素資訊。</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectedPixel.NoRenderedImage">影像繪製完成後即可在此檢視像素資訊。</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode">您選擇了 {0} 個檔案，想要如何開啟？</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.Default">分別檢視</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.FrameSequence">畫格序列</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.Title">開啟多個檔案</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectRgbGain">自動調整增益</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectProfileToOpenFiles">開啟檔案所使用的組態</sys:String>
 	<sys:String x:Key="String/SessionControl.ShowFileInExplorer">在檔案總管中顯示檔案</sys:String>

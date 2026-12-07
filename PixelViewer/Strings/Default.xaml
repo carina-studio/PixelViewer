@@ -217,6 +217,17 @@
 	<sys:String x:Key="String/MainWindow.Tabs">Tabs</sys:String>
 	<sys:String x:Key="String/MainWindow.WindowMenuItem">{0} ({1} tabs)</sys:String>
 	<sys:String x:Key="String/MainWindow.Windows">Windows</sys:String>
+
+	<!-- MultiFileOpeningDialog -->
+	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence">Open as Frame Sequence</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence.Description">Play the files in order as frames of a single image.</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.Message">You selected {0} files. How do you want to open them?</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately">Open Separately</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.Description">View and adjust each file on its own.</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InCurrentWindow">In Current Window</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InSeparateWindows">In Separate Windows</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.TooManyFilesForSeparateWindows">Up to 4 files can be opened in separate windows.</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.Title">Open Multiple Files</sys:String>
 	
 	<!-- ScreenColorSpace -->
 	<sys:String x:Key="String/ScreenColorSpace.DCI_P3">DCI-P3</sys:String>
@@ -342,10 +353,6 @@
 	<sys:String x:Key="String/SessionControl.ScreenColorSpace">Screen Color Space</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectedPixel.None">Move the cursor over the image to view pixel information.</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectedPixel.NoRenderedImage">Pixel information can be viewed here after the image is rendered.</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode">You selected {0} files. How do you want to open them?</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.Default">View Separately</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.FrameSequence">Frame Sequence</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.Title">Open Multiple Files</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectRgbGain">Auto Adjust Gains</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectProfileToOpenFiles">Profile to Open Files</sys:String>
 	<sys:String x:Key="String/SessionControl.ShowFileInExplorer">Show File in Windows File Explorer</sys:String>

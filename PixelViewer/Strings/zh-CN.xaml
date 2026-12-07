@@ -178,6 +178,17 @@
 	<sys:String x:Key="String/MainWindow.WindowMenuItem">{0} ({1} 个标签页)</sys:String>
 	<sys:String x:Key="String/MainWindow.Windows">窗口</sys:String>
 
+	<!-- MultiFileOpeningDialog -->
+	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence">以帧序列打开</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.FrameSequence.Description">将文件依次作为同一图像的帧播放。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.Message">您选择了 {0} 个文件，想要如何打开？</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately">分别打开</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.Description">单独查看和调整每个文件。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InCurrentWindow">在当前窗口中</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InSeparateWindows">在不同窗口中</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.TooManyFilesForSeparateWindows">最多只能在不同窗口中打开 4 个文件。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.Title">打开多个文件</sys:String>
+
 	<!-- Product -->
 	<sys:String x:Key="String/Product.PixelViewer-Pro">PixelViewer 专业版</sys:String>
 	<sys:String x:Key="String/Product.PixelViewer-Pro-Test">PixelViewer 专业版 (测试)</sys:String>
@@ -299,10 +310,6 @@
 	<sys:String x:Key="String/SessionControl.ScreenColorSpace">屏幕色彩空间</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectedPixel.None">在图片上移动鼠标以查看像素信息。</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectedPixel.NoRenderedImage">图像绘制完成后即可在此查看像素信息。</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode">您选择了 {0} 个文件，想要如何打开？</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.Default">分别查看</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.FrameSequence">帧序列</sys:String>
-	<sys:String x:Key="String/SessionControl.SelectMultiFileOpenMode.Title">打开多个文件</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectRgbGain">自动调整增益</sys:String>
 	<sys:String x:Key="String/SessionControl.SelectProfileToOpenFiles">打开文件所使用的配置</sys:String>
 	<sys:String x:Key="String/SessionControl.ShowFileInExplorer">在 Windows 资源管理器中显示文件</sys:String>

@@ -94,6 +94,18 @@
 		<Thickness x:Key="Thickness/MainWindow.TabItem.ToolTip.Icon.Margin">0,0,3,0</Thickness>
 		<Thickness x:Key="Thickness/MainWindow.TabItem.ToolTip.Padding">5</Thickness>
 
+		<!-- MultiFileOpeningDialog -->
+		<SolidColorBrush x:Key="Brush/MultiFileOpeningDialog.ModeButton.Background.Checked" Color="{DynamicResource Color/Accent}" Opacity="0.15"/>
+		<SolidColorBrush x:Key="Brush/MultiFileOpeningDialog.ModeButton.Background.Checked.PointerOver" Color="{DynamicResource Color/Accent}" Opacity="0.25"/>
+		<SolidColorBrush x:Key="Brush/MultiFileOpeningDialog.ModeButton.Background.Checked.Pressed" Color="{DynamicResource Color/Accent}" Opacity="0.35"/>
+		<SolidColorBrush x:Key="Brush/MultiFileOpeningDialog.ModeButton.Border.Checked" Color="{DynamicResource Color/Accent}"/>
+		<sys:Double x:Key="Double/MultiFileOpeningDialog.SubChoice.Height">24</sys:Double>
+		<sys:Double x:Key="Double/MultiFileOpeningDialog.Width">500</sys:Double>
+		<Thickness x:Key="Thickness/MultiFileOpeningDialog.ModeButton.BorderThickness">1</Thickness>
+		<Thickness x:Key="Thickness/MultiFileOpeningDialog.ModeButton.BorderThickness.Checked">2</Thickness>
+		<Thickness x:Key="Thickness/MultiFileOpeningDialog.ModeButton.Padding">12,8,12,8</Thickness>
+		<Thickness x:Key="Thickness/MultiFileOpeningDialog.SubChoices.Margin">12,4,0,0</Thickness>
+
 		<!-- SessionControl -->
 		<SolidColorBrush x:Key="Brush/SessionControl.ColorSpaceLabel.Background.Custom" Color="{DynamicResource Color/SessionControl.ColorSpaceLabel.Background.Custom}"/>
 		<SolidColorBrush x:Key="Brush/SessionControl.ColorSpaceLabel.Background.EmbeddedInFile" Color="{DynamicResource Color/SessionControl.ColorSpaceLabel.Background.EmbeddedInFile}"/>
@@ -283,6 +295,42 @@
 		<Setter Property="MinWidth" Value="{DynamicResource Double/ListAction.MinWidth}"/>
 		<Setter Property="Padding" Value="{DynamicResource Thickness/ListAction.Padding}"/>
 		<Setter Property="VerticalContentAlignment" Value="Center"/>
+	</Style>
+
+	<!-- MultiFileOpeningDialog -->
+	<Style Selector="RadioButton.MultiFileOpeningDialog_ModeButton">
+		<Setter Property="Background" Value="{x:Static Brushes.Transparent}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+		<Setter Property="BorderThickness" Value="{StaticResource Thickness/MultiFileOpeningDialog.ModeButton.BorderThickness}"/>
+		<Setter Property="CornerRadius" Value="{DynamicResource CornerRadius/Button}"/>
+		<Setter Property="HorizontalAlignment" Value="Stretch"/>
+		<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+		<Setter Property="Padding" Value="{StaticResource Thickness/MultiFileOpeningDialog.ModeButton.Padding}"/>
+	</Style>
+	<Style Selector="RadioButton.MultiFileOpeningDialog_ModeButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource Brush/MultiFileOpeningDialog.ModeButton.Background.Checked}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush/MultiFileOpeningDialog.ModeButton.Border.Checked}"/>
+		<Setter Property="Foreground" Value="{DynamicResource ToggleButtonForeground}"/>
+	</Style>
+	<Style Selector="RadioButton.MultiFileOpeningDialog_ModeButton:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource Brush/MultiFileOpeningDialog.ModeButton.Background.Checked.PointerOver}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush/MultiFileOpeningDialog.ModeButton.Border.Checked}"/>
+		<Setter Property="Foreground" Value="{DynamicResource ToggleButtonForeground}"/>
+	</Style>
+	<Style Selector="RadioButton.MultiFileOpeningDialog_ModeButton:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource Brush/MultiFileOpeningDialog.ModeButton.Background.Checked.Pressed}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush/MultiFileOpeningDialog.ModeButton.Border.Checked}"/>
+		<Setter Property="Foreground" Value="{DynamicResource ToggleButtonForeground}"/>
+	</Style>
+	<Style Selector="RadioButton.MultiFileOpeningDialog_ModeButton:checked TextBlock.MultiFileOpeningDialog_ModeButton_Label">
+		<Setter Property="FontWeight" Value="Bold"/>
+	</Style>
+	<Style Selector="RadioButton.MultiFileOpeningDialog_ModeButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{x:Static Brushes.Transparent}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+	</Style>
+	<Style Selector="StackPanel.MultiFileOpeningDialog_SubChoices">
+		<Setter Property="Margin" Value="{StaticResource Thickness/MultiFileOpeningDialog.SubChoices.Margin}"/>
 	</Style>
 
 	<!-- NormalizedTransferFunctionsDiagram -->

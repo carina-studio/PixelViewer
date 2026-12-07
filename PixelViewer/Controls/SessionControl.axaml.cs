@@ -758,6 +758,44 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	}
 
 
+	// Create a new main window and wait for it to be opened, or return null if it cannot be created or it is closed before opening.
+	async Task<ASControls.MainWindow?> CreateMainWindowAsync()
+	{
+		// create window, the view-model of the window is available only when the window-created action is called, which happens after the window has been created
+		var windowCreatedTaskSource = new TaskCompletionSource<ASControls.MainWindow>();
+		if (!await this.Application.ShowMainWindowAsync(windowCreatedTaskSource.SetResult))
+		{
+			this.Logger.LogError("Unable to create new main window");
+			return null;
+		}
+		var window = await windowCreatedTaskSource.Task;
+
+		// wait for opening
+		if (!window.IsOpened)
+		{
+			var openedTaskSource = new TaskCompletionSource<bool>();
+			void OnWindowClosed(object? sender, EventArgs e) => openedTaskSource.TrySetResult(false);
+			void OnWindowOpened(object? sender, EventArgs e) => openedTaskSource.TrySetResult(true);
+			window.Closed += OnWindowClosed;
+			window.Opened += OnWindowOpened;
+			try
+			{
+				if (!await openedTaskSource.Task)
+				{
+					this.Logger.LogWarning("New main window was closed before opening");
+					return null;
+				}
+			}
+			finally
+			{
+				window.Closed -= OnWindowClosed;
+				window.Opened -= OnWindowOpened;
+			}
+		}
+		return window;
+	}
+
+
 	// Decrease value of given slider.
 	void DecreaseSliderValue(Slider slider)
 	{
@@ -2083,6 +2121,24 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	}
 
 
+	// Open given file in the active session of given workspace if it is empty, or in a new session right after it, and make the session active.
+	static void OpenFileInWorkspace(Workspace workspace, Session.SourceFileParam param, ImageRenderingProfile profile)
+	{
+		// select session
+		var session = workspace.ActivatedSession ?? workspace.Sessions.FirstOrDefault();
+		if (session is null || session.IsSourceOpened || session.IsOpeningSource)
+		{
+			var index = session is not null ? workspace.Sessions.IndexOf(session) : -1;
+			session = workspace.CreateAndAttachSession(index >= 0 ? index + 1 : workspace.Sessions.Count);
+		}
+
+		// open file
+		session.OpenSourceFileCommand.TryExecute(param);
+		session.Profile = profile;
+		workspace.ActivatedSession = session;
+	}
+
+
 	// Open the given files. When multiple files are selected the user is asked whether to view them
 	// independently (one session per file) or play them as a single frame sequence. The files replace the
 	// source of the current session unless a new session is preferred, such as opening files by dragging and dropping.
@@ -2120,25 +2176,13 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		}
 
 		// ask how to open multiple files
-		var app = this.Application;
-		var mode = await new ASControls.MessageDialog
-		{
-			Buttons = ASControls.MessageDialogButtons.YesNoCancel,
-			CustomNoText = app.GetObservableString("SessionControl.SelectMultiFileOpenMode.Default"),
-			CustomYesText = app.GetObservableString("SessionControl.SelectMultiFileOpenMode.FrameSequence"),
-			Icon = ASControls.MessageDialogIcon.Question,
-			Message = new FormattedString().Also(it =>
-			{
-				it.Arg1 = fileNames.Count;
-				it.Bind(FormattedString.FormatProperty, app.GetObservableString("SessionControl.SelectMultiFileOpenMode"));
-			}),
-			Title = app.GetObservableString("SessionControl.SelectMultiFileOpenMode.Title"),
-		}.ShowDialog(this.attachedWindow);
-		if (mode is not (ASControls.MessageDialogResult.Yes or ASControls.MessageDialogResult.No))
+		var modeDialog = new MultiFileOpeningDialog { FileCount = fileNames.Count };
+		var mode = await modeDialog.ShowDialog<MultiFileOpeningMode?>(this.attachedWindow);
+		if (mode is null)
 			return; // cancelled, or dialog closed without selecting a mode
 
 		// play as a single frame sequence
-		if (mode == ASControls.MessageDialogResult.Yes)
+		if (mode == MultiFileOpeningMode.FrameSequence)
 		{
 			if (preferNewSession
 				&& this.Settings.GetValueOrDefault(SettingKeys.CreateNewSessionForDragDropFile)
@@ -2154,7 +2198,24 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			return;
 		}
 
-		// view independently: one session per file
+		// view independently in separate windows: one window per file
+		if (mode == MultiFileOpeningMode.InSeparateWindows)
+		{
+			// check number of files, which has been checked by the dialog
+			if (fileNames.Count > MultiFileOpeningDialog.MaxFileCountInSeparateWindows)
+				return;
+
+			// select profile
+			var windowsProfile = await this.SelectProfileToOpenFilesAsync();
+			if (windowsProfile is null)
+				return;
+
+			// open files
+			await this.OpenFilesInWindowsAsync(fileNames, windowsProfile);
+			return;
+		}
+
+		// view independently in current window: one session per file
 		if (fileNames.Count > 8)
 		{
 			await new ASControls.MessageDialog()
@@ -2164,11 +2225,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			}.ShowDialog(this.attachedWindow);
 			return;
 		}
-		var profile = await new ImageRenderingProfileSelectionDialog().Also(it =>
-		{
-			it.Bind(ImageRenderingProfileSelectionDialog.MessageProperty, this.GetResourceObservable("String/SessionControl.SelectProfileToOpenFiles"));
-		}).ShowDialog<ImageRenderingProfile?>(this.attachedWindow);
-		if (profile == null)
+		var profile = await this.SelectProfileToOpenFilesAsync();
+		if (profile is null)
 			return;
 		if (session.Owner is not Workspace workspace)
 			return;
@@ -2189,6 +2247,45 @@ class SessionControl : UserControl<IAppSuiteApplication>
 				session.Profile = profile;
 				isCurrentSessionUsed = true;
 			}
+		}
+	}
+
+
+	// Open each of the given files in a main window, the first one in the window of this control, the others in the other main windows from the most recently active one, then in new windows if there are not enough of them.
+	async Task OpenFilesInWindowsAsync(IList<string> fileNames, ImageRenderingProfile profile)
+	{
+		// check state
+		if (this.attachedWindow is not ASControls.MainWindow currentWindow)
+			return;
+
+		// select existing windows
+		var windows = new List<ASControls.MainWindow> { currentWindow };
+		foreach (var window in this.Application.RecentlyActiveMainWindows.ToArray())
+		{
+			if (windows.Count >= fileNames.Count)
+				break;
+			if (window != currentWindow && !window.IsClosed)
+				windows.Add(window);
+		}
+
+		// create windows for the rest of files
+		while (windows.Count < fileNames.Count)
+		{
+			var window = await this.CreateMainWindowAsync();
+			if (window is null)
+				break;
+			windows.Add(window);
+		}
+
+		// open files
+		for (var i = 0; i < windows.Count; ++i)
+		{
+			if (windows[i].DataContext is not Workspace workspace)
+			{
+				this.Logger.LogError("No workspace to open '{fileName}'", fileNames[i]);
+				continue;
+			}
+			OpenFileInWorkspace(workspace, new Session.SourceFileParam { FileName = fileNames[i] }, profile);
 		}
 	}
 	void OpenSourceFile(string fileName)
@@ -2514,6 +2611,14 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			session.SelectRenderedImagePixel(-1, -1);
 		this.updateSelectedImageDisplayPixelBoundsAction.Execute();
 	}
+
+
+	// Ask user to select the profile to open multiple files with, or return null if user cancels.
+	Task<ImageRenderingProfile?> SelectProfileToOpenFilesAsync() =>
+		new ImageRenderingProfileSelectionDialog().Also(it =>
+		{
+			it.Bind(ImageRenderingProfileSelectionDialog.MessageProperty, this.GetResourceObservable("String/SessionControl.SelectProfileToOpenFiles"));
+		}).ShowDialog<ImageRenderingProfile?>(this.attachedWindow);
 
 
 	// Set frame rate of playing frames to the given value.
