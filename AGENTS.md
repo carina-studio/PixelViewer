@@ -43,7 +43,8 @@ Exception: struct fields declared with `[StructLayout(LayoutKind.Sequential)]` m
 | Public properties | PascalCase | `ImageWidth`, `IsActivated` |
 | Private fields (instance and static) | camelCase; instance fields always qualified with `this.` | `this.imageSource`, `this.isRendering`, `defaultRenderingOptions` |
 | Internal / protected / public fields | PascalCase | `DefaultColorSpace` |
-| Platform-specific fields/members | Prefix with the platform (`MacOS` / `Windows` / `Linux`) | `MacOSDataForTypeSelector`, `MacOSNSPasteboardClass` |
+| Platform-specific fields and properties | Prefix with the platform (`MacOS` / `Windows` / `Linux`) | `MacOSDataForTypeSelector`, `MacOSNSPasteboardClass` |
+| Platform-specific methods (any accessibility) | Suffix with `On` + the platform (`OnMacOS` / `OnWindows` / `OnLinux`) | `ShowFileOnMacOS()`, `ShowFileOnWindows()` |
 | Static `ObservableProperty` fields | PascalCase + `Prop` suffix | `ColorSpaceProp`, `BrightnessAdjustmentProp` |
 | Private/helper methods | PascalCase | `GenerateHistogramImage()`, `UpdateSourceImageEffectiveBits()` |
 | Public methods | PascalCase | `Render()`, `ExportImage()` |
@@ -54,6 +55,8 @@ Exception: struct fields declared with `[StructLayout(LayoutKind.Sequential)]` m
 | Event handlers | `On` prefix | `OnRendererPropertyChanged` |
 
 **All methods use PascalCase regardless of accessibility**, per the standard .NET naming convention — a private or internal helper method is named exactly like a public one (`GenerateHistogramImage()`, not `generateHistogramImage()`). camelCase is reserved for private fields, parameters, and local variables.
+
+**A platform-specific method takes the platform as a suffix, whatever its accessibility** — `ShowFileOnMacOS()`, `ShowFileOnLinux()` — so that the methods doing the same thing on each platform sort together, beside the method which dispatches to them. Fields and properties keep the platform as a prefix.
 
 **Field casing follows accessibility, not lifetime** — a field is camelCase when it is `private` (instance or static alike) and PascalCase when it is `internal`, `protected`, or `public`. When adding a field to an existing type, follow the convention already used in that type rather than mixing two casings within one file.
 
