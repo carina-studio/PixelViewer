@@ -1565,20 +1565,11 @@
 
 		<!-- Status bar -->
 		<Panel Grid.Row="2">
-			<Border Background="{x:Null}" Classes="StatusBar">
+			<Border Classes="StatusBar"
+			        Classes.SessionControl_StatusBar_Error="{Binding #root.StatusBarState, Converter={x:Static aConverters:ObjectConverters.Equal}, ConverterParameter={x:Static appControls:StatusBarState.Error}}"
+			        Classes.SessionControl_StatusBar_Inactive="{Binding #root.StatusBarState, Converter={x:Static aConverters:ObjectConverters.Equal}, ConverterParameter={x:Static appControls:StatusBarState.Inactive}}"
+			        Classes.SessionControl_StatusBar_None="{Binding #root.StatusBarState, Converter={x:Static aConverters:ObjectConverters.Equal}, ConverterParameter={x:Static appControls:StatusBarState.None}}">
 
-				<ia:Interaction.Behaviors>
-					<iaCore:DataTriggerBehavior Binding="{Binding #root.StatusBarState}" Value="Inactive">
-						<iaCore:ChangePropertyAction PropertyName="Background" Value="{StaticResource Brush/SessionControl.StatusBar.Background.Inactive}"/>
-					</iaCore:DataTriggerBehavior>
-					<iaCore:DataTriggerBehavior Binding="{Binding #root.StatusBarState}" Value="Error">
-						<iaCore:ChangePropertyAction PropertyName="Background" Value="{StaticResource Brush/SessionControl.StatusBar.Background.Error}"/>
-					</iaCore:DataTriggerBehavior>
-					<iaCore:DataTriggerBehavior Binding="{Binding #root.StatusBarState}" Value="Active">
-						<iaCore:ChangePropertyAction PropertyName="Background" Value="{StaticResource Brush/StatusBar.Background}"/>
-					</iaCore:DataTriggerBehavior>
-				</ia:Interaction.Behaviors>
-				
 				<Grid ColumnDefinitions="*,Auto" HorizontalAlignment="Stretch">
 
 					<!-- Reserve -->

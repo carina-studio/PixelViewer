@@ -356,6 +356,15 @@
 		<Setter Property="BorderThickness" Value="{StaticResource Thickness/SessionControl.SidePanel.ProfilePanel.Border}"/>
 		<Setter Property="Padding" Value="{StaticResource Thickness/SessionControl.SidePanel.ProfilePanel.Padding}"/>
 	</Style>
+	<Style Selector="Border.StatusBar.SessionControl_StatusBar_Error">
+		<Setter Property="Background" Value="{DynamicResource Brush/SessionControl.StatusBar.Background.Error}"/>
+	</Style>
+	<Style Selector="Border.StatusBar.SessionControl_StatusBar_Inactive">
+		<Setter Property="Background" Value="{DynamicResource Brush/SessionControl.StatusBar.Background.Inactive}"/>
+	</Style>
+	<Style Selector="Border.StatusBar.SessionControl_StatusBar_None">
+		<Setter Property="Background" Value="{x:Null}"/>
+	</Style>
 	<Style Selector="Button.SessionControl_SidePanel_Button">
 		<Setter Property="HorizontalAlignment" Value="Stretch"/>
 		<Setter Property="HorizontalContentAlignment" Value="Center"/>
