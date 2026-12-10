@@ -351,7 +351,7 @@
 
 												<!-- Playback frame rate -->
 												<asControls:DialogItem ItemSize="Small">
-													<TextBlock Text="{asXaml:StringResource SessionControl.FramePlaybackRate}" asControls:DialogElement.TextRole="Label"/>
+													<TextBlock Text="{asXaml:StringResource SessionControl.FramePlaybackRate}" asControls:TextElement.Role="Label"/>
 													<Slider asControls:DialogElement.IsDialogItemInput="True"
 													        IsEnabled="{Binding !IsFramePlaybackRateUnlimited}" 
 													        IsSnapToTickEnabled="False" 
@@ -394,14 +394,14 @@
 
 												<!-- Play as fast as possible -->
 												<asControls:DialogItem ItemSize="Small">
-													<TextBlock Text="{asXaml:StringResource SessionControl.FramePlaybackRateUnlimited}" asControls:DialogElement.TextRole="Label"/>
+													<TextBlock Text="{asXaml:StringResource SessionControl.FramePlaybackRateUnlimited}" asControls:TextElement.Role="Label"/>
 													<ToggleSwitch IsChecked="{Binding IsFramePlaybackRateUnlimited, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 												</asControls:DialogItem>
 												<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 												<!-- Loop playback -->
 												<asControls:DialogItem ItemSize="Small">
-													<TextBlock Text="{asXaml:StringResource SessionControl.LoopFramePlayback}" asControls:DialogElement.TextRole="Label"/>
+													<TextBlock Text="{asXaml:StringResource SessionControl.LoopFramePlayback}" asControls:TextElement.Role="Label"/>
 													<ToggleSwitch IsChecked="{Binding IsFramePlaybackLooping, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 												</asControls:DialogItem>
 
@@ -493,31 +493,31 @@
 						</StackPanel.Styles>
 
 						<!-- Luminance -->
-						<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Luminance}"/>
+						<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Luminance}"/>
 						<appControls:BitmapHistogramsView DataContext="{Binding Histograms}" IsLuminanceHistogramVisible="True" IsMeanMarkerVisible="{Binding #root.((appViewModels:Session)DataContext).IsHistogramMeanMarkerVisible, FallbackValue=True}"/>
 						<Border Background="{DynamicResource Brush/BitmapHistogramsView.LuminanceHistogram.Background}" Height="{StaticResource Double/SessionControl.Histogram.RangeBar.Height}" Margin="{StaticResource Thickness/SessionControl.Histogram.RangeBar.Margin}"/>
 						<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 						<!-- Red -->
-						<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Red}"/>
+						<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Red}"/>
 						<appControls:BitmapHistogramsView DataContext="{Binding Histograms}" IsRedHistogramVisible="True" IsMeanMarkerVisible="{Binding #root.((appViewModels:Session)DataContext).IsHistogramMeanMarkerVisible, FallbackValue=True}"/>
 						<Border Background="{DynamicResource Brush/BitmapHistogramsView.RedHistogram.Background}" Height="{StaticResource Double/SessionControl.Histogram.RangeBar.Height}" Margin="{StaticResource Thickness/SessionControl.Histogram.RangeBar.Margin}"/>
 						<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 						<!-- Green -->
-						<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Green}"/>
+						<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Green}"/>
 						<appControls:BitmapHistogramsView DataContext="{Binding Histograms}" IsGreenHistogramVisible="True" IsMeanMarkerVisible="{Binding #root.((appViewModels:Session)DataContext).IsHistogramMeanMarkerVisible, FallbackValue=True}"/>
 						<Border Background="{DynamicResource Brush/BitmapHistogramsView.GreenHistogram.Background}" Height="{StaticResource Double/SessionControl.Histogram.RangeBar.Height}" Margin="{StaticResource Thickness/SessionControl.Histogram.RangeBar.Margin}"/>
 						<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 						<!-- Blue -->
-						<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Blue}"/>
+						<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Blue}"/>
 						<appControls:BitmapHistogramsView DataContext="{Binding Histograms}" IsBlueHistogramVisible="True" IsMeanMarkerVisible="{Binding #root.((appViewModels:Session)DataContext).IsHistogramMeanMarkerVisible, FallbackValue=True}"/>
 						<Border Background="{DynamicResource Brush/BitmapHistogramsView.BlueHistogram.Background}" Height="{StaticResource Double/SessionControl.Histogram.RangeBar.Height}" Margin="{StaticResource Thickness/SessionControl.Histogram.RangeBar.Margin}"/>
 						<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 						<!-- Markers -->
-						<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Markers}"/>
+						<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Histogram.Markers}"/>
 						<Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" HorizontalAlignment="Stretch" RowDefinitions="Auto">
 							
 							<!-- Styles -->
@@ -843,7 +843,7 @@
 								</Expander.Header>
 								<StackPanel>
 									<!-- Data offset -->
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.DataOffset}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.DataOffset}"/>
 									<abControls:IntegerTextBox Classes="Dialog_TextBlock" IsNullValueAllowed="False" Minimum="0" Value="{Binding DataOffset, Mode=TwoWay}">
 										<abControls:IntegerTextBox.InnerRightContent>
 											<TextBlock Classes="SessionControl_SidePanel_Unit" Text="{asXaml:StringResource Common.Bytes}"/>
@@ -853,7 +853,7 @@
 
 									<!-- Frame padding bytes -->
 									<StackPanel IsVisible="{Binding HasMultipleFrames}">
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.FramePaddingSize}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.FramePaddingSize}"/>
 										<abControls:IntegerTextBox Classes="Dialog_TextBlock" Minimum="0" Value="{Binding FramePaddingSize, Mode=TwoWay}">
 											<abControls:IntegerTextBox.InnerRightContent>
 												<TextBlock Classes="SessionControl_SidePanel_Unit" Text="{asXaml:StringResource Common.Bytes}"/>
@@ -863,7 +863,7 @@
 									</StackPanel>
 
 									<!-- Image renderer -->
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.ImageRenderer}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.ImageRenderer}"/>
 									<ComboBox Name="imageRendererComboBox" Classes="Dialog_ComboBox" ItemsSource="{x:Static appImageRenderers:ImageRenderers.All}" ItemsPanel="{StaticResource ItemsPanelTemplate/StackPanel}" SelectedItem="{Binding ImageRenderer, Mode=TwoWay}">
 										<ComboBox.ItemTemplate>
 											<DataTemplate>
@@ -887,21 +887,21 @@
 
 									<!-- Byte ordering -->
 									<StackPanel IsVisible="{Binding HasMultipleByteOrderings}">
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.ByteOrdering}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.ByteOrdering}"/>
 										<asControls:EnumComboBox Classes="Dialog_ComboBox" EnumType="{x:Type app:ByteOrdering}" SelectedItem="{Binding ByteOrdering, Mode=TwoWay}"/>
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
 									</StackPanel>
 
 									<!-- Bayer Pattern -->
 									<StackPanel IsVisible="{Binding IsBayerPatternSupported}">
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BayerPattern}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BayerPattern}"/>
 										<asControls:EnumComboBox Classes="Dialog_ComboBox" EnumType="{x:Type appMedia:BayerPattern}" SelectedItem="{Binding BayerPattern, Mode=TwoWay}"/>
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
 									</StackPanel>
 
 									<!-- YUV to RGB converter -->
 									<StackPanel IsVisible="{Binding IsYuvToBgraConverterSupported}">
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.YuvToBgraConverter}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.YuvToBgraConverter}"/>
 										<ComboBox Name="yuvToBgraConverterComboBox" Classes="Dialog_ComboBox" ItemsSource="{x:Static appMedia:YuvToBgraConverter.All}" ItemsPanel="{StaticResource ItemsPanelTemplate/StackPanel}" SelectedItem="{Binding YuvToBgraConverter, Mode=TwoWay}">
 											<ComboBox.ItemTemplate>
 												<DataTemplate>
@@ -914,7 +914,7 @@
 
 									<!-- Demosaicing -->
 									<Grid Classes="SessionControl_SidePanel_SwitchItem" ColumnDefinitions="*,Auto" IsVisible="{Binding IsDemosaicingSupported}">
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Demosaicing}" VerticalAlignment="Center"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.Demosaicing}" VerticalAlignment="Center"/>
 										<ToggleSwitch Grid.Column="1" IsChecked="{Binding Demosaicing, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 									</Grid>
 									<Separator asControls:DialogElement.SeparatorType="Small" IsVisible="{Binding IsDemosaicingSupported}"/>
@@ -938,7 +938,7 @@
 								</Expander.Header>
 								<StackPanel>
 									<!-- Dimensions -->
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.ImageDimensions}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.ImageDimensions}"/>
 									<Grid ColumnDefinitions="*,Auto,*">
 										<Panel>
 											<abControls:IntegerTextBox Name="imageWidthTextBox" Classes="Dialog_TextBox" IsNullValueAllowed="False" Maximum="65535" Minimum="1" Value="{Binding ImageWidth, Mode=TwoWay}">
@@ -984,7 +984,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Small"/>
 
 									<!-- Insets of source image, laid out by the edges they take in -->
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.SourceInsets}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.SourceInsets}"/>
 									<Grid ColumnDefinitions="*,*,*" ColumnSpacing="3" RowDefinitions="Auto,Auto" RowSpacing="3">
 										<abControls:IntegerTextBox Classes="Dialog_TextBox" 
 										                           Grid.RowSpan="2"
@@ -1028,7 +1028,7 @@
 							<!-- Plane options #1 -->
 							<Expander Name="plane1ParamsExpander" Classes="SessionControl_SidePanel_Expander" Header="{asXaml:StringResource SessionControl.ImagePlaneOptions.1}" IsVisible="{Binding HasImagePlane1}">
 								<StackPanel>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.RowStride}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.RowStride}"/>
 									<Panel>
 										<abControls:IntegerTextBox Name="rowStride1TextBox" Classes="Dialog_TextBox" IsNullValueAllowed="False" Value="{Binding RowStride1, Mode=TwoWay}">
 											<abControls:IntegerTextBox.InnerRightContent>
@@ -1047,22 +1047,22 @@
 										</abControls:IntegerTextBox>
 									</Panel>
 									<Separator asControls:DialogElement.SeparatorType="Small" IsVisible="{Binding IsAdjustablePixelStride1}"/>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" IsVisible="{Binding IsAdjustablePixelStride1}" Text="{asXaml:StringResource SessionControl.PixelStride}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" IsVisible="{Binding IsAdjustablePixelStride1}" Text="{asXaml:StringResource SessionControl.PixelStride}"/>
 									<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" IsVisible="{Binding IsAdjustablePixelStride1}" Value="{Binding PixelStride1, Mode=TwoWay}">
 										<abControls:IntegerTextBox.InnerRightContent>
 											<TextBlock Classes="SessionControl_SidePanel_Unit" Text="{asXaml:StringResource Common.Bytes}"/>
 										</abControls:IntegerTextBox.InnerRightContent>
 									</abControls:IntegerTextBox>
 									<Separator asControls:DialogElement.SeparatorType="Small" IsVisible="{Binding IsAdjustableEffectiveBits1}"/>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" IsVisible="{Binding IsAdjustableEffectiveBits1}" Text="{asXaml:StringResource SessionControl.EffectiveBits}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" IsVisible="{Binding IsAdjustableEffectiveBits1}" Text="{asXaml:StringResource SessionControl.EffectiveBits}"/>
 									<abControls:IntegerTextBox Classes="Dialog_TextBox" IsEnabled="{Binding !HasColorTables}" IsNullValueAllowed="False" IsVisible="{Binding IsAdjustableEffectiveBits1}" Minimum="1" Value="{Binding EffectiveBits1, Mode=TwoWay}"/>
-									<TextBlock asControls:DialogElement.TextRole="WarningDescriptionBelowInputControl" IsVisible="{asXaml:AndBindings {Binding IsAdjustableEffectiveBits1}, {Binding HasColorTables}}" Text="{asXaml:StringResource SessionControl.EffectiveBits.DisabledByColorTable}"/>
+									<TextBlock asControls:TextElement.Role="WarningDescriptionBelowInputControl" IsVisible="{asXaml:AndBindings {Binding IsAdjustableEffectiveBits1}, {Binding HasColorTables}}" Text="{asXaml:StringResource SessionControl.EffectiveBits.DisabledByColorTable}"/>
 									<StackPanel IsVisible="{Binding AreAdjustableBlackWhiteLevels1}">
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BlackLevel}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BlackLevel}"/>
 										<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" Minimum="0" Value="{Binding BlackLevel1, Mode=TwoWay}"/>
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.WhiteLevel}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.WhiteLevel}"/>
 										<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" Minimum="1" Value="{Binding WhiteLevel1, Mode=TwoWay}"/>
 									</StackPanel>
 									<Separator asControls:DialogElement.SeparatorType="Small"/>
@@ -1072,7 +1072,7 @@
 							<!-- Plane options #2 -->
 							<Expander Name="plane2ParamsExpander" Classes="SessionControl_SidePanel_Expander" Header="{asXaml:StringResource SessionControl.ImagePlaneOptions.2}" IsVisible="{Binding HasImagePlane2}">
 								<StackPanel>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.RowStride}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.RowStride}"/>
 									<Panel>
 										<abControls:IntegerTextBox Name="rowStride2TextBox" Classes="Dialog_TextBox" IsNullValueAllowed="False" Value="{Binding RowStride2, Mode=TwoWay}">
 											<abControls:IntegerTextBox.InnerRightContent>
@@ -1091,22 +1091,22 @@
 										</abControls:IntegerTextBox>
 									</Panel>
 									<Separator asControls:DialogElement.SeparatorType="Small" IsVisible="{Binding IsAdjustablePixelStride2}"/>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" IsVisible="{Binding IsAdjustablePixelStride2}" Text="{asXaml:StringResource SessionControl.PixelStride}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" IsVisible="{Binding IsAdjustablePixelStride2}" Text="{asXaml:StringResource SessionControl.PixelStride}"/>
 									<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" IsVisible="{Binding IsAdjustablePixelStride2}" Value="{Binding PixelStride2, Mode=TwoWay}">
 										<abControls:IntegerTextBox.InnerRightContent>
 											<TextBlock Classes="SessionControl_SidePanel_Unit" Text="{asXaml:StringResource Common.Bytes}"/>
 										</abControls:IntegerTextBox.InnerRightContent>
 									</abControls:IntegerTextBox>
 									<Separator asControls:DialogElement.SeparatorType="Small" IsVisible="{Binding IsAdjustableEffectiveBits2}"/>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" IsVisible="{Binding IsAdjustableEffectiveBits2}" Text="{asXaml:StringResource SessionControl.EffectiveBits}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" IsVisible="{Binding IsAdjustableEffectiveBits2}" Text="{asXaml:StringResource SessionControl.EffectiveBits}"/>
 									<abControls:IntegerTextBox Classes="Dialog_TextBox" IsEnabled="{Binding !HasColorTables}" IsNullValueAllowed="False" IsVisible="{Binding IsAdjustableEffectiveBits2}" Minimum="1" Value="{Binding EffectiveBits2, Mode=TwoWay}"/>
-									<TextBlock asControls:DialogElement.TextRole="WarningDescriptionBelowInputControl" IsVisible="{asXaml:AndBindings {Binding IsAdjustableEffectiveBits2}, {Binding HasColorTables}}" Text="{asXaml:StringResource SessionControl.EffectiveBits.DisabledByColorTable}"/>
+									<TextBlock asControls:TextElement.Role="WarningDescriptionBelowInputControl" IsVisible="{asXaml:AndBindings {Binding IsAdjustableEffectiveBits2}, {Binding HasColorTables}}" Text="{asXaml:StringResource SessionControl.EffectiveBits.DisabledByColorTable}"/>
 									<StackPanel IsVisible="{Binding AreAdjustableBlackWhiteLevels2}">
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BlackLevel}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BlackLevel}"/>
 										<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" Minimum="0" Value="{Binding BlackLevel2, Mode=TwoWay}"/>
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.WhiteLevel}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.WhiteLevel}"/>
 										<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" Minimum="1" Value="{Binding WhiteLevel2, Mode=TwoWay}"/>
 									</StackPanel>
 									<Separator asControls:DialogElement.SeparatorType="Small"/>
@@ -1116,7 +1116,7 @@
 							<!-- Plane options #3 -->
 							<Expander Name="plane3ParamsExpander" Classes="SessionControl_SidePanel_Expander" Header="{asXaml:StringResource SessionControl.ImagePlaneOptions.3}" IsVisible="{Binding HasImagePlane3}">
 								<StackPanel>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.RowStride}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.RowStride}"/>
 									<Panel>
 										<abControls:IntegerTextBox Name="rowStride3TextBox" Classes="Dialog_TextBox" IsNullValueAllowed="False" Value="{Binding RowStride3, Mode=TwoWay}">
 											<abControls:IntegerTextBox.InnerRightContent>
@@ -1135,22 +1135,22 @@
 										</abControls:IntegerTextBox>
 									</Panel>
 									<Separator asControls:DialogElement.SeparatorType="Small" IsVisible="{Binding IsAdjustablePixelStride3}"/>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" IsVisible="{Binding IsAdjustablePixelStride3}" Text="{asXaml:StringResource SessionControl.PixelStride}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" IsVisible="{Binding IsAdjustablePixelStride3}" Text="{asXaml:StringResource SessionControl.PixelStride}"/>
 									<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" IsVisible="{Binding IsAdjustablePixelStride3}" Value="{Binding PixelStride3, Mode=TwoWay}">
 										<abControls:IntegerTextBox.InnerRightContent>
 											<TextBlock Classes="SessionControl_SidePanel_Unit" Text="{asXaml:StringResource Common.Bytes}"/>
 										</abControls:IntegerTextBox.InnerRightContent>
 									</abControls:IntegerTextBox>
 									<Separator asControls:DialogElement.SeparatorType="Small" IsVisible="{Binding IsAdjustableEffectiveBits3}"/>
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" IsVisible="{Binding IsAdjustableEffectiveBits3}" Text="{asXaml:StringResource SessionControl.EffectiveBits}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" IsVisible="{Binding IsAdjustableEffectiveBits3}" Text="{asXaml:StringResource SessionControl.EffectiveBits}"/>
 									<abControls:IntegerTextBox Classes="Dialog_TextBox" IsEnabled="{Binding !HasColorTables}" IsNullValueAllowed="False" IsVisible="{Binding IsAdjustableEffectiveBits3}" Minimum="1" Value="{Binding EffectiveBits3, Mode=TwoWay}"/>
-									<TextBlock asControls:DialogElement.TextRole="WarningDescriptionBelowInputControl" IsVisible="{asXaml:AndBindings {Binding IsAdjustableEffectiveBits3}, {Binding HasColorTables}}" Text="{asXaml:StringResource SessionControl.EffectiveBits.DisabledByColorTable}"/>
+									<TextBlock asControls:TextElement.Role="WarningDescriptionBelowInputControl" IsVisible="{asXaml:AndBindings {Binding IsAdjustableEffectiveBits3}, {Binding HasColorTables}}" Text="{asXaml:StringResource SessionControl.EffectiveBits.DisabledByColorTable}"/>
 									<StackPanel IsVisible="{Binding AreAdjustableBlackWhiteLevels3}">
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BlackLevel}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BlackLevel}"/>
 										<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" Minimum="0" Value="{Binding BlackLevel3, Mode=TwoWay}"/>
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.WhiteLevel}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.WhiteLevel}"/>
 										<abControls:IntegerTextBox Classes="Dialog_TextBox" IsNullValueAllowed="False" Minimum="1" Value="{Binding WhiteLevel3, Mode=TwoWay}"/>
 									</StackPanel>
 									<Separator asControls:DialogElement.SeparatorType="Small"/>
@@ -1167,7 +1167,7 @@
 								</Expander.Header>
 								<StackPanel>
 									<!-- Color space -->
-									<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.ColorSpace}"/>
+									<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.ColorSpace}"/>
 									<Panel>
 										<abControls:LinkTextBlock Command="{Binding #root.ShowColorSpaceManagementOptions}" IsVisible="{Binding !IsColorSpaceManagementEnabled}" Text="{asXaml:StringResource SessionControl.ColorSpace.Disabled}" TextWrapping="Wrap"/>
 										<StackPanel IsVisible="{Binding IsColorSpaceManagementEnabled}">
@@ -1222,7 +1222,7 @@
 											</Grid>
 											<Separator asControls:DialogElement.SeparatorType="Small" IsVisible="{Binding !ColorSpace.IsLinear}"/>
 											<Grid Classes="SessionControl_SidePanel_SwitchItem" ColumnDefinitions="*,Auto" IsVisible="{Binding !ColorSpace.IsLinear}">
-												<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.UseLinearColorSpace}" VerticalAlignment="Center"/>
+												<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.UseLinearColorSpace}" VerticalAlignment="Center"/>
 												<ToggleSwitch Grid.Column="1" IsChecked="{Binding UseLinearColorSpace, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 											</Grid>
 										</StackPanel>
@@ -1231,7 +1231,7 @@
 
 									<!-- RGB gain -->
 									<StackPanel IsVisible="{Binding IsRgbGainSupported}">
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.RedColorGain}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.RedColorGain}"/>
 										<abControls:RealNumberTextBox Classes="Dialog_TextBox" 
 										                              DecimalPlaces="4"
 										                              DefaultValue="1" 
@@ -1242,7 +1242,7 @@
 										                              Minimum="{x:Static appControls:SessionControl.MinRgbGain}" 
 										                              Value="{Binding RedColorGain, Mode=TwoWay}"/>
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.GreenColorGain}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.GreenColorGain}"/>
 										<abControls:RealNumberTextBox Classes="Dialog_TextBox" 
 										                              DecimalPlaces="4"
 										                              DefaultValue="1" 
@@ -1253,7 +1253,7 @@
 										                              Minimum="{x:Static appControls:SessionControl.MinRgbGain}" 
 										                              Value="{Binding GreenColorGain, Mode=TwoWay}"/>
 										<Separator asControls:DialogElement.SeparatorType="Small"/>
-										<TextBlock asControls:DialogElement.TextRole="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BlueColorGain}"/>
+										<TextBlock asControls:TextElement.Role="LabelAboveInputControl" Text="{asXaml:StringResource SessionControl.BlueColorGain}"/>
 										<abControls:RealNumberTextBox Classes="Dialog_TextBox" 
 										                              DecimalPlaces="4"
 										                              DefaultValue="1" 
@@ -1324,7 +1324,7 @@
 							<Expander Name="brightnessFilterParamsExpander" Classes="SessionControl_SidePanel_Expander" Header="{asXaml:StringResource SessionControl.FilterPanel.Brightness}">
 								<StackPanel IsEnabled="{Binding IsBrightnessAdjustmentSupported}">
 									<!-- Brightness -->
-									<abControls:FormattedTextBlock Arg1="{Binding BrightnessAdjustment, StringFormat={}{0:+0.00;-0.00} EV}" Format="{asXaml:StringResource SessionControl.BrightnessAndContrastAdjustment.Label.Brightness}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding BrightnessAdjustment, StringFormat={}{0:+0.00;-0.00} EV}" Format="{asXaml:StringResource SessionControl.BrightnessAndContrastAdjustment.Label.Brightness}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="brightnessAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #brightnessAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1337,7 +1337,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Contrast -->
-									<abControls:FormattedTextBlock Arg1="{Binding ContrastAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.BrightnessAndContrastAdjustment.Label.Contrast}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding ContrastAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.BrightnessAndContrastAdjustment.Label.Contrast}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="contrastAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #contrastAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1350,7 +1350,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Highlight -->
-									<abControls:FormattedTextBlock Arg1="{Binding HighlightAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.BrightnessAndContrastAdjustment.Label.Highlight}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding HighlightAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.BrightnessAndContrastAdjustment.Label.Highlight}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="highlightAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #highlightAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1363,7 +1363,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Shadow -->
-									<abControls:FormattedTextBlock Arg1="{Binding ShadowAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.BrightnessAndContrastAdjustment.Label.Shadow}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding ShadowAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.BrightnessAndContrastAdjustment.Label.Shadow}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="shadowAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #shadowAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1383,7 +1383,7 @@
 							<Expander Name="colorFilterParamsExpander" Classes="SessionControl_SidePanel_Expander" Header="{asXaml:StringResource SessionControl.FilterPanel.Color}">
 								<StackPanel IsEnabled="{Binding IsColorAdjustmentSupported}">
 									<!-- Warmth -->
-									<abControls:FormattedTextBlock Arg1="{Binding WarmthAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Warmth}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding WarmthAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Warmth}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="warmthAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #warmthAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1396,7 +1396,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Tint -->
-									<abControls:FormattedTextBlock Arg1="{Binding TintAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Tint}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding TintAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Tint}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="tintAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #tintAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1409,7 +1409,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Red -->
-									<abControls:FormattedTextBlock Arg1="{Binding RedColorAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Red}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding RedColorAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Red}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="redColorAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #redColorAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1422,7 +1422,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Green -->
-									<abControls:FormattedTextBlock Arg1="{Binding GreenColorAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Green}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding GreenColorAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Green}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="greenColorAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #greenColorAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1435,7 +1435,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Blue -->
-									<abControls:FormattedTextBlock Arg1="{Binding BlueColorAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Blue}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding BlueColorAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Blue}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="blueColorAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #blueColorAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1448,7 +1448,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Saturation -->
-									<abControls:FormattedTextBlock Arg1="{Binding SaturationAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Saturation}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding SaturationAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Saturation}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="saturationAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #saturationAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>
@@ -1461,7 +1461,7 @@
 									<Separator asControls:DialogElement.SeparatorType="Default"/>
 
 									<!-- Vibrance -->
-									<abControls:FormattedTextBlock Arg1="{Binding VibranceAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Vibrance}" asControls:DialogElement.TextRole="LabelAboveInputControl"/>
+									<abControls:FormattedTextBlock Arg1="{Binding VibranceAdjustment, StringFormat={}{0:+0.00;-0.00}}" Format="{asXaml:StringResource SessionControl.ColorAdjustment.Label.Vibrance}" asControls:TextElement.Role="LabelAboveInputControl"/>
 									<Grid ColumnDefinitions="Auto,*,Auto">
 										<RepeatButton Name="vibranceAdjustmentDecreaseButton" Classes="SessionControl_FilterParamsSlider_SmallChangeButton_Decrease" Command="{Binding #root.DecreaseSliderValueCommand}" CommandParameter="{Binding #vibranceAdjustmentSlider}">
 											<Image Classes="Icon" Source="{StaticResource Image/Icon.Backward}"/>

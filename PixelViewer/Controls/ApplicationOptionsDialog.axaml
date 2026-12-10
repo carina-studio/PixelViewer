@@ -92,14 +92,14 @@
 
 					<!-- User interface -->
 					<StackPanel Name="userInterfacePanel">
-						<TextBlock Text="{asXaml:StringResource ApplicationOptions.UserInterface}" asControls:DialogElement.TextRole="ItemsGroupHeader"/>
+						<TextBlock Text="{asXaml:StringResource ApplicationOptions.UserInterface}" asControls:TextElement.Role="DialogItemsGroupHeader"/>
 						<Border Classes="Dialog_ItemsGroup_Container">
 							<StackPanel>
 							
 								<!-- Theme mode -->
 								<asControls:DialogItem>
 									<StackPanel>
-										<TextBlock Text="{asXaml:StringResource ApplicationOptions.ThemeMode}" asControls:DialogElement.TextRole="Label"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptions.ThemeMode}" asControls:TextElement.Role="Label"/>
 										<Panel>
 											<Grid.IsVisible>
 												<MultiBinding Converter="{x:Static aConverters:BoolConverters.And}">
@@ -107,8 +107,8 @@
 													<Binding Path="IsThemeModeChanged"/>
 												</MultiBinding>
 											</Grid.IsVisible>
-											<TextBlock IsVisible="{Binding !HasMainWindows}" Text="{asXaml:StringResource ApplicationOptions.WillCloseAllWindowsToTakeEffect}" asControls:DialogElement.TextRole="WarningDescriptionBelowLabel"/>
-											<TextBlock IsVisible="{Binding HasMainWindows}" Text="{asXaml:StringResource ApplicationOptions.WillRestartMainWindowsToTakeEffect}" asControls:DialogElement.TextRole="WarningDescriptionBelowLabel"/>
+											<TextBlock IsVisible="{Binding !HasMainWindows}" Text="{asXaml:StringResource ApplicationOptions.WillCloseAllWindowsToTakeEffect}" asControls:TextElement.Role="WarningDescriptionBelowLabel"/>
+											<TextBlock IsVisible="{Binding HasMainWindows}" Text="{asXaml:StringResource ApplicationOptions.WillRestartMainWindowsToTakeEffect}" asControls:TextElement.Role="WarningDescriptionBelowLabel"/>
 										</Panel>
 									</StackPanel>
 									<ComboBox asControls:DialogElement.IsDialogItemInput="True" ItemsSource="{Binding ThemeModes, Mode=OneTime}" SelectedItem="{Binding ThemeMode, Mode=TwoWay}">
@@ -123,7 +123,7 @@
 
 								<!-- Culture -->
 								<asControls:DialogItem>
-									<TextBlock Text="{asXaml:StringResource ApplicationOptions.Culture}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptions.Culture}" asControls:TextElement.Role="Label"/>
 									<ComboBox asControls:DialogElement.IsDialogItemInput="True" ItemsSource="{Binding Cultures}" SelectedItem="{Binding Culture, Mode=TwoWay}">
 										<ComboBox.DataTemplates>
 											<DataTemplate x:DataType="{x:Type as:ApplicationCulture}">
@@ -136,7 +136,7 @@
 								
 								<!-- Hide scroll bars automatically -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.HideImageViewerScrollBarsAutomatically}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.HideImageViewerScrollBarsAutomatically}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding HideImageViewerScrollBarsAutomatically, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								
@@ -146,13 +146,13 @@
 									<asControls:DialogItem>
 										<StackPanel>
 											<WrapPanel>
-												<TextBlock Text="{asXaml:StringResource ApplicationOptions.DisableAngle}" asControls:DialogElement.TextRole="Label"/>
+												<TextBlock Text="{asXaml:StringResource ApplicationOptions.DisableAngle}" asControls:TextElement.Role="Label"/>
 												<Button asControls:DialogElement.ButtonRole="ShowInformation" Command="{x:Static cs:PlatformCommands.OpenLinkCommand}" CommandParameter="https://en.wikipedia.org/wiki/ANGLE_(software)" ToolTip.Tip="{asXaml:StringResource Common.Help}">
 													<Image Classes="Icon" Source="{DynamicResource Image/Icon.Question.Outline}"/>
 												</Button>
 											</WrapPanel>
-											<TextBlock IsVisible="{Binding !IsDisableAngleChanged}" Text="{asXaml:StringResource ApplicationOptions.DisableAngle.Description}" asControls:DialogElement.TextRole="DescriptionBelowLabel"/>
-											<TextBlock IsVisible="{Binding IsDisableAngleChanged}" Text="{asXaml:StringResource ApplicationOptions.WillRestartApplicationToTakeEffect}" asControls:DialogElement.TextRole="WarningDescriptionBelowLabel"/>
+											<TextBlock IsVisible="{Binding !IsDisableAngleChanged}" Text="{asXaml:StringResource ApplicationOptions.DisableAngle.Description}" asControls:TextElement.Role="DescriptionBelowLabel"/>
+											<TextBlock IsVisible="{Binding IsDisableAngleChanged}" Text="{asXaml:StringResource ApplicationOptions.WillRestartApplicationToTakeEffect}" asControls:TextElement.Role="WarningDescriptionBelowLabel"/>
 										</StackPanel>
 										<ToggleSwitch IsChecked="{Binding DisableAngle, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 									</asControls:DialogItem>
@@ -165,13 +165,13 @@
 
 					<!-- Image format -->
 					<StackPanel Name="imageFormatPanel">
-						<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ImageFormat}" asControls:DialogElement.TextRole="ItemsGroupHeader"/>
+						<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ImageFormat}" asControls:TextElement.Role="DialogItemsGroupHeader"/>
 						<Border Classes="Dialog_ItemsGroup_Container">
 							<StackPanel>
 
 								<!-- Default renderer -->
 								<asControls:DialogItem>
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultImageRendererFormatName}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultImageRendererFormatName}" asControls:TextElement.Role="Label"/>
 									<ComboBox asControls:DialogElement.IsDialogItemInput="True" ItemsPanel="{StaticResource ItemsPanelTemplate/StackPanel}" ItemsSource="{x:Static appImageRenderers:ImageRenderers.All}" SelectedItem="{Binding DefaultImageRenderer, Mode=TwoWay}">
 										<ComboBox.DataTemplates>
 											<DataTemplate DataType="{x:Type appImageRenderers:IImageRenderer}">
@@ -196,21 +196,21 @@
 
 								<!-- Evaluate by file name -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.EvaluateImageRendererByFileName}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.EvaluateImageRendererByFileName}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding EvaluateImageRendererByFileName, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 								<!-- Reset renderer after opening file -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.UseDefaultImageRendererAfterOpeningSourceFile}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.UseDefaultImageRendererAfterOpeningSourceFile}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding UseDefaultImageRendererAfterOpeningSourceFile, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 								<!-- Default byte ordering -->
 								<asControls:DialogItem>
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultByteOrdering}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultByteOrdering}" asControls:TextElement.Role="Label"/>
 									<asControls:EnumComboBox EnumType="{x:Type app:ByteOrdering}" asControls:DialogElement.IsDialogItemInput="True" SelectedItem="{Binding DefaultByteOrdering, Mode=TwoWay}"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
@@ -218,7 +218,7 @@
 								<!-- YUV to RGB conversion -->
 								<asControls:DialogItem>
 									<WrapPanel VerticalAlignment="Center">
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultYuvToBgraConverter}" asControls:DialogElement.TextRole="Label"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultYuvToBgraConverter}" asControls:TextElement.Role="Label"/>
 										<Button asControls:DialogElement.ButtonRole="ShowInformation" Command="{x:Static cs:PlatformCommands.OpenLinkCommand}" CommandParameter="https://en.wikipedia.org/wiki/YUV" ToolTip.Tip="{asXaml:StringResource Common.Help}">
 											<Image Classes="Icon" Source="{DynamicResource Image/Icon.Question.Outline}"/>
 										</Button>
@@ -239,15 +239,15 @@
 
 					<!-- Image dimensions evaluation -->
 					<StackPanel Name="imageDimensionsEvaluationPanel">
-						<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ImageDimensionsEvaluation}" asControls:DialogElement.TextRole="ItemsGroupHeader"/>
+						<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ImageDimensionsEvaluation}" asControls:TextElement.Role="DialogItemsGroupHeader"/>
 						<Border Classes="Dialog_ItemsGroup_Container">
 							<StackPanel>
 
 								<!-- Default aspect ratio -->
 								<asControls:DialogItem>
 									<StackPanel>
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultImageDimensionsEvaluationAspectRatio}" asControls:DialogElement.TextRole="Label"/>
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultImageDimensionsEvaluationAspectRatio.Description}" asControls:DialogElement.TextRole="DescriptionBelowLabel"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultImageDimensionsEvaluationAspectRatio}" asControls:TextElement.Role="Label"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultImageDimensionsEvaluationAspectRatio.Description}" asControls:TextElement.Role="DescriptionBelowLabel"/>
 									</StackPanel>
 									<asControls:EnumComboBox EnumType="{x:Type appMedia:AspectRatio}" asControls:DialogElement.IsDialogItemInput="True" SelectedItem="{Binding DefaultImageDimensionsEvaluationAspectRatio, Mode=TwoWay}"/>
 								</asControls:DialogItem>
@@ -255,14 +255,14 @@
 
 								<!-- Evaluate after opening file -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.EvaluateImageDimensionsAfterOpeningSourceFile}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.EvaluateImageDimensionsAfterOpeningSourceFile}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding EvaluateImageDimensionsAfterOpeningSourceFile, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 								<!-- Evaluate after changing renderer -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.EvaluateImageDimensionsAfterChangingRenderer}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.EvaluateImageDimensionsAfterChangingRenderer}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding EvaluateImageDimensionsAfterChangingRenderer, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								
@@ -273,34 +273,34 @@
 
 					<!-- Colors -->
 					<StackPanel Name="colorsPanel">
-						<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.Colors}" asControls:DialogElement.TextRole="ItemsGroupHeader"/>
+						<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.Colors}" asControls:TextElement.Role="DialogItemsGroupHeader"/>
 						<Border Classes="Dialog_ItemsGroup_Container">
 							<StackPanel>
 
 								<!-- Show ARGB color -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ShowSelectedRenderedImagePixelArgbColor}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ShowSelectedRenderedImagePixelArgbColor}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding ShowSelectedRenderedImagePixelArgbColor, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="InnerItem"/>
 
 								<!-- ARGB color format -->
 								<asControls:DialogItem>
-									<TextBlock IsEnabled="{Binding ShowSelectedRenderedImagePixelArgbColor}" Text="{asXaml:StringResource ApplicationOptionsDialog.SelectedRenderedImagePixelArgbColorFormat}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock IsEnabled="{Binding ShowSelectedRenderedImagePixelArgbColor}" Text="{asXaml:StringResource ApplicationOptionsDialog.SelectedRenderedImagePixelArgbColorFormat}" asControls:TextElement.Role="Label"/>
 									<asControls:EnumComboBox EnumType="{x:Type appMedia:ArgbColorFormat}" IsEnabled="{Binding ShowSelectedRenderedImagePixelArgbColor}" SelectedItem="{Binding SelectedRenderedImagePixelArgbColorFormat, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 								<!-- Show L*a*b* color -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ShowSelectedRenderedImagePixelLabColor}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ShowSelectedRenderedImagePixelLabColor}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding ShowSelectedRenderedImagePixelLabColor, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 								<!-- Show XYZ color -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ShowSelectedRenderedImagePixelXyzColor}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ShowSelectedRenderedImagePixelXyzColor}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding ShowSelectedRenderedImagePixelXyzColor, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
@@ -308,8 +308,8 @@
 								<!-- Use 32-bit colors only -->
 								<asControls:DialogItem>
 									<StackPanel>
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.Render32BitColorsOnly}" asControls:DialogElement.TextRole="Label"/>
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.Render32BitColorsOnly.Description}" asControls:DialogElement.TextRole="DescriptionBelowLabel"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.Render32BitColorsOnly}" asControls:TextElement.Role="Label"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.Render32BitColorsOnly.Description}" asControls:TextElement.Role="DescriptionBelowLabel"/>
 									</StackPanel>
 									<ToggleSwitch IsChecked="{Binding Render32BitColorsOnly, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
@@ -319,12 +319,12 @@
 								<asControls:DialogItem Name="enableColorSpaceManagementItem" ItemSize="Small">
 									<StackPanel>
 										<WrapPanel>
-											<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.EnableColorSpaceManagement}" asControls:DialogElement.TextRole="Label"/>
+											<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.EnableColorSpaceManagement}" asControls:TextElement.Role="Label"/>
 											<Button asControls:DialogElement.ButtonRole="ShowInformation" Command="{x:Static cs:PlatformCommands.OpenLinkCommand}" CommandParameter="https://en.wikipedia.org/wiki/Color_management" ToolTip.Tip="{asXaml:StringResource Common.Help}">
 												<Image Classes="Icon" Source="{DynamicResource Image/Icon.Question.Outline}"/>
 											</Button>
 										</WrapPanel>
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ColorSpaceManagement.Description}" asControls:DialogElement.TextRole="DescriptionBelowLabel"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ColorSpaceManagement.Description}" asControls:TextElement.Role="DescriptionBelowLabel"/>
 									</StackPanel>
 									<ToggleSwitch IsChecked="{Binding EnableColorSpaceManagement, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
@@ -333,7 +333,7 @@
 								<!-- Default color space -->
 								<asControls:DialogItem>
 									<WrapPanel VerticalAlignment="Center">
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultColorSpace}" asControls:DialogElement.TextRole="Label"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultColorSpace}" asControls:TextElement.Role="Label"/>
 										<Button asControls:DialogElement.ButtonRole="ShowInformation" Command="{Binding #dialog.ShowColorSpaceInfoCommand}" CommandParameter="{Binding #defaultColorSpaceComboBox.SelectedItem}" IsEnabled="{Binding EnableColorSpaceManagement}">
 											<ToolTip.Tip>
 												<cs:FormattedString Arg1="{Binding #defaultColorSpaceComboBox.SelectedItem, Converter={x:Static appConverters:ColorSpaceToStringConverter.Default}}" Format="{asXaml:StringResource ApplicationOptionsDialog.ColorSpaceDetails}"/>
@@ -362,7 +362,7 @@
 								<!-- Screen color space -->
 								<asControls:DialogItem>
 									<WrapPanel VerticalAlignment="Center">
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ScreenColorSpace}" asControls:DialogElement.TextRole="Label"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ScreenColorSpace}" asControls:TextElement.Role="Label"/>
 										<Button asControls:DialogElement.ButtonRole="ShowInformation" Command="{Binding #dialog.ShowColorSpaceInfoCommand}" CommandParameter="{Binding #screenColorSpaceComboBox.SelectedItem}" IsEnabled="{Binding EnableColorSpaceManagement}">
 											<ToolTip.Tip>
 												<cs:FormattedString Arg1="{Binding #screenColorSpaceComboBox.SelectedItem, Converter={x:Static appConverters:ColorSpaceToStringConverter.Default}}" Format="{asXaml:StringResource ApplicationOptionsDialog.ColorSpaceDetails}"/>
@@ -392,8 +392,8 @@
 								<StackPanel IsVisible="{Binding IsSystemScreenColorSpaceSupported}">
 									<asControls:DialogItem>
 										<StackPanel>
-											<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.UseSystemScreenColorSpace}" asControls:DialogElement.TextRole="Label"/>
-											<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.UseSystemScreenColorSpace.Description}" asControls:DialogElement.TextRole="DescriptionBelowLabel"/>
+											<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.UseSystemScreenColorSpace}" asControls:TextElement.Role="Label"/>
+											<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.UseSystemScreenColorSpace.Description}" asControls:TextElement.Role="DescriptionBelowLabel"/>
 										</StackPanel>
 										<ToggleSwitch IsChecked="{Binding UseSystemScreenColorSpace, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True" IsEnabled="{Binding EnableColorSpaceManagement}"/>
 									</asControls:DialogItem>
@@ -402,8 +402,8 @@
 
 								<!-- Custom color spaces -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.CustomColorSpaces}" asControls:DialogElement.TextRole="Label"/>
-									<TextBlock HorizontalAlignment="Right" IsVisible="{Binding !#customColorSpaceListBox.IsVisible}" Text="{asXaml:StringResource Common.None}" asControls:DialogElement.TextRole="Default"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.CustomColorSpaces}" asControls:TextElement.Role="Label"/>
+									<TextBlock HorizontalAlignment="Right" IsVisible="{Binding !#customColorSpaceListBox.IsVisible}" Text="{asXaml:StringResource Common.None}" asControls:TextElement.Role="DialogBody"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="InnerItem"/>
 								<asControls:ListBox Name="customColorSpaceListBox" asControls:DialogElement.IsDialogItemInput="True" IsVisible="{Binding $self.ItemCount}" ItemsSource="{x:Static appMedia:ColorSpace.UserDefinedColorSpaces}" LostFocus="OnListBoxLostFocus">
@@ -430,7 +430,7 @@
 								
 								<!-- Timing of conversion -->
 								<asControls:DialogItem>
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ColorSpaceConversionTiming}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ColorSpaceConversionTiming}" asControls:TextElement.Role="Label"/>
 									<asControls:EnumComboBox EnumType="{x:Type appMedia:ColorSpaceConversionTiming}" asControls:DialogElement.IsDialogItemInput="True" SelectedItem="{Binding ColorSpaceConversionTiming, Mode=TwoWay}"/>
 								</asControls:DialogItem>
 								
@@ -441,13 +441,13 @@
 
 					<!-- Image filter -->
 					<StackPanel Name="imageFilterPanel">
-						<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ImageFilter}" asControls:DialogElement.TextRole="ItemsGroupHeader"/>
+						<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ImageFilter}" asControls:TextElement.Role="DialogItemsGroupHeader"/>
 						<Border Classes="Dialog_ItemsGroup_Container">
 							<StackPanel>
 
 								<!-- Reset filter params after opening file -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ResetFilterParamsAfterOpeningSourceFile}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ResetFilterParamsAfterOpeningSourceFile}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding ResetFilterParamsAfterOpeningSourceFile, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								
@@ -458,14 +458,14 @@
 
 					<!-- Other -->
 					<StackPanel Name="othersPanel">
-						<TextBlock Text="{asXaml:StringResource ApplicationOptions.Others}" asControls:DialogElement.TextRole="ItemsGroupHeader"/>
+						<TextBlock Text="{asXaml:StringResource ApplicationOptions.Others}" asControls:TextElement.Role="DialogItemsGroupHeader"/>
 						<Border Classes="Dialog_ItemsGroup_Container">
 							<StackPanel>
 
 								<!-- Create new tab for drag-and-drop file -->
 								<StackPanel IsVisible="{Binding #dialog.IsDragAndDropSupported}">
 									<asControls:DialogItem ItemSize="Small">
-										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.CreateNewSessionForDragDropFile}" asControls:DialogElement.TextRole="Label"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.CreateNewSessionForDragDropFile}" asControls:TextElement.Role="Label"/>
 										<ToggleSwitch IsChecked="{Binding CreateNewSessionForDragDropFile, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 									</asControls:DialogItem>
 									<Separator asControls:DialogElement.SeparatorType="Item"/>
@@ -473,28 +473,28 @@
 
 								<!-- Reset plane options after changing dimensions -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ResetImagePlaneOptionsAfterChangingImageDimensions}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ResetImagePlaneOptionsAfterChangingImageDimensions}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding ResetImagePlaneOptionsAfterChangingImageDimensions, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 								<!-- Apply rotation and flip on saved images -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.SaveRenderedImageWithTransformation}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.SaveRenderedImageWithTransformation}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding SaveRenderedImageWithTransformation, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 								<!-- Show process info -->
 								<asControls:DialogItem ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ShowProcessInfo}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.ShowProcessInfo}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding ShowProcessInfo, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
 								<Separator asControls:DialogElement.SeparatorType="Item"/>
 
 								<!-- Max rendered images memory usage -->
 								<asControls:DialogItem Name="maxRenderedImagesMemoryUsageItem" ItemSize="Small">
-									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.MaxRenderedImagesMemoryUsage}" asControls:DialogElement.TextRole="Label"/>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.MaxRenderedImagesMemoryUsage}" asControls:TextElement.Role="Label"/>
 									<abControls:IntegerTextBox Name="maxRenderedImageMemoryUsageTextBox" asControls:DialogElement.IsDialogItemInput="True" IsNullValueAllowed="False" Minimum="128" Value="{Binding MaxRenderedImagesMemoryUsageMB, Mode=TwoWay}"/>
 								</asControls:DialogItem>
 
@@ -502,7 +502,7 @@
 								<StackPanel IsVisible="{Binding #dialog.Application.IsDebugMode}">
 									<Separator asControls:DialogElement.SeparatorType="Item"/>
 									<asControls:DialogItem ItemSize="Small">
-										<TextBlock Text="{asXaml:StringResource ApplicationOptions.LogOutputTargetPort}" asControls:DialogElement.TextRole="Label"/>
+										<TextBlock Text="{asXaml:StringResource ApplicationOptions.LogOutputTargetPort}" asControls:TextElement.Role="Label"/>
 										<abControls:IntegerTextBox asControls:DialogElement.IsDialogItemInput="True" IsNullValueAllowed="False" Maximum="65535" Minimum="1000" Value="{Binding LogOutputTargetPort, Mode=TwoWay}"/>
 									</asControls:DialogItem>
 								</StackPanel>

@@ -466,14 +466,14 @@
 	</Style>
 	<Style Selector="TextBlock.SessionControl_SidePanel_Expander_Summary">
 		<Setter Property="FontWeight" Value="Normal"/>
-		<Setter Property="Foreground" Value="{DynamicResource Brush/Dialog.TextBlock.Foreground.Description}"/>
+		<Setter Property="Foreground" Value="{DynamicResource Brush/TextBlock.Foreground.Description}"/>
 		<Setter Property="HorizontalAlignment" Value="Right"/>
 		<Setter Property="Margin" Value="{StaticResource Thickness/SessionControl.SidePanel.Expander.Summary.Margin}"/>
 		<Setter Property="TextTrimming" Value="CharacterEllipsis"/>
 		<Setter Property="VerticalAlignment" Value="Center"/>
 	</Style>
 	<Style Selector="TextBlock.SessionControl_SidePanel_Unit">
-		<Setter Property="Foreground" Value="{DynamicResource Brush/Dialog.TextBlock.Foreground.Description}"/>
+		<Setter Property="Foreground" Value="{DynamicResource Brush/TextBlock.Foreground.Description}"/>
 		<Setter Property="IsHitTestVisible" Value="False"/>
 		<Setter Property="Margin" Value="{StaticResource Thickness/SessionControl.SidePanel.Unit.Margin}"/>
 		<Setter Property="VerticalAlignment" Value="Center"/>

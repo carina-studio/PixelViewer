@@ -27,7 +27,7 @@
 		<StackPanel Classes="Dialog_ContentPanel">
 			<Grid ColumnDefinitions="Auto,*">
 				<Image asControls:DialogElement.IconType="Large" Source="{DynamicResource Image/Icon.Question.Colored.Gradient}" VerticalAlignment="Top"/>
-				<abControls:FormattedTextBlock asControls:DialogElement.TextRole="Default" Arg1="{Binding #dialog.FileCount}" FontWeight="Bold" Format="{asXaml:StringResource MultiFileOpeningDialog.Message}" Grid.Column="1" TextWrapping="WrapWithOverflow" VerticalAlignment="Center"/>
+				<abControls:FormattedTextBlock asControls:TextElement.Role="DialogBody" Arg1="{Binding #dialog.FileCount}" FontWeight="Bold" Format="{asXaml:StringResource MultiFileOpeningDialog.Message}" Grid.Column="1" TextWrapping="WrapWithOverflow" VerticalAlignment="Center"/>
 			</Grid>
 			<Separator asControls:DialogElement.SeparatorType="Default"/>
 
@@ -35,14 +35,14 @@
 			<RadioButton Name="openSeparatelyRadioButton" Classes="MultiFileOpeningDialog_ModeButton" GroupName="Mode" IsChecked="True" Theme="{StaticResource {x:Type ToggleButton}}">
 				<StackPanel>
 					<TextBlock Classes="MultiFileOpeningDialog_ModeButton_Label" Text="{asXaml:StringResource MultiFileOpeningDialog.OpenSeparately}"/>
-					<TextBlock asControls:DialogElement.TextRole="DescriptionBelowLabel" Text="{asXaml:StringResource MultiFileOpeningDialog.OpenSeparately.Description}"/>
+					<TextBlock asControls:TextElement.Role="DescriptionBelowLabel" Text="{asXaml:StringResource MultiFileOpeningDialog.OpenSeparately.Description}"/>
 					<StackPanel Classes="MultiFileOpeningDialog_SubChoices" IsVisible="{Binding #openSeparatelyRadioButton.IsChecked}">
 						<StackPanel.Resources>
 							<StaticResource x:Key="RadioButtonMinHeight" ResourceKey="Double/MultiFileOpeningDialog.SubChoice.Height"/>
 						</StackPanel.Resources>
 						<RadioButton Name="inCurrentWindowRadioButton" Content="{asXaml:StringResource MultiFileOpeningDialog.OpenSeparately.InCurrentWindow}" GroupName="OpenSeparately" IsChecked="True"/>
 						<RadioButton Name="inSeparateWindowsRadioButton" Content="{asXaml:StringResource MultiFileOpeningDialog.OpenSeparately.InSeparateWindows}" GroupName="OpenSeparately" IsEnabled="{Binding #dialog.CanOpenInSeparateWindows}"/>
-						<TextBlock asControls:DialogElement.TextRole="WarningDescriptionBelowCheckBox" IsVisible="{Binding !#dialog.CanOpenInSeparateWindows}" Text="{asXaml:StringResource MultiFileOpeningDialog.OpenSeparately.TooManyFilesForSeparateWindows}"/>
+						<TextBlock asControls:TextElement.Role="WarningDescriptionBelowCheckBox" IsVisible="{Binding !#dialog.CanOpenInSeparateWindows}" Text="{asXaml:StringResource MultiFileOpeningDialog.OpenSeparately.TooManyFilesForSeparateWindows}"/>
 					</StackPanel>
 				</StackPanel>
 			</RadioButton>
@@ -52,7 +52,7 @@
 			<RadioButton Name="frameSequenceRadioButton" Classes="MultiFileOpeningDialog_ModeButton" GroupName="Mode" Theme="{StaticResource {x:Type ToggleButton}}">
 				<StackPanel>
 					<TextBlock Classes="MultiFileOpeningDialog_ModeButton_Label" Text="{asXaml:StringResource MultiFileOpeningDialog.FrameSequence}"/>
-					<TextBlock asControls:DialogElement.TextRole="DescriptionBelowLabel" Text="{asXaml:StringResource MultiFileOpeningDialog.FrameSequence.Description}"/>
+					<TextBlock asControls:TextElement.Role="DescriptionBelowLabel" Text="{asXaml:StringResource MultiFileOpeningDialog.FrameSequence.Description}"/>
 				</StackPanel>
 			</RadioButton>
 		</StackPanel>

@@ -24,7 +24,7 @@
 
 		<!-- Content -->
 		<StackPanel Classes="Dialog_ContentPanel">
-			<abControls:FormattedTextBlock asControls:DialogElement.TextRole="LabelAboveInputControl"
+			<abControls:FormattedTextBlock asControls:TextElement.Role="LabelAboveInputControl"
 			                               Arg1="{Binding #qualityLevelSlider.Value, StringFormat={}{0:F0}}"
 			                               Format="{asXaml:StringResource JpegImageEncodingOptionsDialog.QualityLevel}"/>
 			<Slider Name="qualityLevelSlider"
