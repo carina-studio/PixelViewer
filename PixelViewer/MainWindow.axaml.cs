@@ -1,5 +1,4 @@
 //#define DEMO
-//#define ALWAYS_SHOW_SESSION_TAB_CONTEXT_MENU
 
 using Avalonia;
 using Avalonia.Controls;
@@ -48,6 +47,7 @@ namespace Carina.PixelViewer
 
 
 		// Static fields.
+		static readonly StyledProperty<bool> CanCloseMainTabItemsRightOfCurrentProperty = AvaloniaProperty.Register<MainWindow, bool>(nameof(CanCloseMainTabItemsRightOfCurrent));
 		static readonly DataFormat<byte[]> DraggingSessionFormat = DataFormat.CreateBytesApplicationFormat("DraggingSession");
 		static readonly StyledProperty<bool> HasMultipleSessionsProperty = AvaloniaProperty.Register<MainWindow, bool>(nameof(HasMultipleSessions));
 		static bool IsRefreshingAppIconOnMacOSHintDialogShown;
@@ -83,6 +83,8 @@ namespace Carina.PixelViewer
 		{
 			// create commands
 			this.CloseMainTabItemCommand = new Command<TabItem>(this.CloseMainTabItem);
+			this.CloseMainTabItemsOtherThanCommand = new Command<TabItem>(this.CloseMainTabItemsOtherThan);
+			this.CloseMainTabItemsRightOfCommand = new Command<TabItem>(this.CloseMainTabItemsRightOf);
 			this.DuplicateSessionCommand = new Command<TabItem>(this.DuplicateSession);
 			this.ResetSessionTitleCommand = new Command<TabItem>(this.ResetSessionTitle);
 			this.SetCustomSessionTitleCommand = new Command<TabItem>(this.SetCustomSessionTitle);
@@ -254,14 +256,14 @@ namespace Carina.PixelViewer
 
 			// create tab item header
 			var header = this.DataTemplates[0].Build(session);
-			if (header is not null)
+			header?.ContextMenu?.Let(contextMenu =>
 			{
-#if !ALWAYS_SHOW_SESSION_TAB_CONTEXT_MENU
-				if (Platform.IsMacOS)
-					header.ContextMenu = null;
-#endif
-				header.ContextMenu?.Let(contextMenu => { contextMenu.Opening += (_, _) => this.UpdateTargetWindowMenuItems(contextMenu, session); });
-			}
+				contextMenu.Opening += (_, _) =>
+				{
+					this.UpdateCloseMainTabItemsRightOfMenuItem(contextMenu, session);
+					this.UpdateTargetWindowMenuItems(contextMenu, session);
+				};
+			});
 
 			// create tab item
 			var tabItem = new TabItem
@@ -347,6 +349,22 @@ namespace Carina.PixelViewer
 
 
 		/// <summary>
+		/// Check whether at least one tab item is at the right of current tab item or not.
+		/// </summary>
+		public bool CanCloseMainTabItemsRightOfCurrent => this.GetValue(CanCloseMainTabItemsRightOfCurrentProperty);
+
+
+		/// <summary>
+		/// Close all tab items.
+		/// </summary>
+		public void CloseAllMainTabItems()
+		{
+			foreach (var tabItem in this.mainTabItems.Where(it => it.DataContext is Session).ToArray())
+				this.CloseMainTabItem(tabItem);
+		}
+
+
+		/// <summary>
 		/// Close current tab item.
 		/// </summary>
 		public void CloseCurrentMainTabItem() =>
@@ -373,6 +391,51 @@ namespace Carina.PixelViewer
 				_ = workspace.DetachAndCloseSession(session);
 			});
 		}
+
+
+		// Close all tab items except for given one.
+		void CloseMainTabItemsOtherThan(TabItem tabItem)
+		{
+			foreach (var otherTabItem in this.mainTabItems.Where(it => it != tabItem && it.DataContext is Session).ToArray())
+				this.CloseMainTabItem(otherTabItem);
+		}
+
+
+		/// <summary>
+		/// Command to close all tab items except for given one.
+		/// </summary>
+		public ICommand CloseMainTabItemsOtherThanCommand { get; }
+
+
+		/// <summary>
+		/// Close all tab items except for current one.
+		/// </summary>
+		public void CloseMainTabItemsOtherThanCurrent() =>
+			(this.mainTabControl.SelectedItem as TabItem)?.Let(this.CloseMainTabItemsOtherThan);
+
+
+		// Close all tab items at the right of given one.
+		void CloseMainTabItemsRightOf(TabItem tabItem)
+		{
+			var index = this.mainTabItems.IndexOf(tabItem);
+			if (index < 0)
+				return;
+			foreach (var rightTabItem in this.mainTabItems.Skip(index + 1).Where(it => it.DataContext is Session).ToArray())
+				this.CloseMainTabItem(rightTabItem);
+		}
+
+
+		/// <summary>
+		/// Command to close all tab items at the right of given one.
+		/// </summary>
+		public ICommand CloseMainTabItemsRightOfCommand { get; }
+
+
+		/// <summary>
+		/// Close all tab items at the right of current one.
+		/// </summary>
+		public void CloseMainTabItemsRightOfCurrent() =>
+			(this.mainTabControl.SelectedItem as TabItem)?.Let(this.CloseMainTabItemsRightOf);
 
 
 		// Show the initial dialogs of PixelViewer, then open the files requested before closing the initial dialogs and the file given when launching.
@@ -938,6 +1001,9 @@ namespace Carina.PixelViewer
 					workspace.ActivatedSession = session?.Owner == workspace ? session : null;
 				});
 
+				// update state of closing tab items
+				this.UpdateCanCloseMainTabItemsRightOfCurrent();
+
 				// focus on content later to make sure that view has been attached to visual tree
 				this.SynchronizationContext.Post(() =>
 				{
@@ -1135,6 +1201,7 @@ namespace Carina.PixelViewer
 				} 
 			}
 			this.SetValue(HasMultipleSessionsProperty, (this.DataContext as Workspace)?.Sessions.Count > 1);
+			this.UpdateCanCloseMainTabItemsRightOfCurrent();
 			if (Platform.IsMacOS)
 				this.updateTargetWindowNativeMenusAction.Schedule();
 		}
@@ -1364,6 +1431,14 @@ namespace Carina.PixelViewer
 		}
 		
 		
+		// Update whether at least one tab item is at the right of current tab item or not, the last tab item is the one for creating tab item.
+		void UpdateCanCloseMainTabItemsRightOfCurrent()
+		{
+			var index = this.mainTabControl.SelectedIndex;
+			this.SetValue(CanCloseMainTabItemsRightOfCurrentProperty, index >= 0 && index < this.mainTabItems.Count - 2);
+		}
+
+
 		// Update whether the progress of taskbar icon can be shown or not.
 		void UpdateCanShowTaskbarIconProgress()
 		{
@@ -1404,6 +1479,18 @@ namespace Carina.PixelViewer
 				var canSelectNewWindow = menuItem.Name == "duplicateToWindowMenuItem" || this.HasMultipleSessions;
 				foreach (var targetWindowMenuItem in this.BuildTargetWindowMenuItems(selectWindow, canSelectNewWindow))
 					menuItem.Items.Add(targetWindowMenuItem);
+			}
+		}
+
+
+		// Update whether the menu item of closing tab items at the right of the tab item of given session is enabled or not.
+		void UpdateCloseMainTabItemsRightOfMenuItem(ContextMenu contextMenu, Session session)
+		{
+			var index = this.FindMainTabItemIndex(session);
+			foreach (var menuItem in contextMenu.Items.OfType<MenuItem>())
+			{
+				if (menuItem.Name == "closeTabsRightMenuItem")
+					menuItem.IsEnabled = index >= 0 && index < this.mainTabItems.Count - 2;
 			}
 		}
 

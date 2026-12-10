@@ -64,6 +64,21 @@
 								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseTab.Outline}"/>
 							</MenuItem.Icon>
 						</MenuItem>
+						<MenuItem Command="{Binding #window.CloseMainTabItemsOtherThanCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.CloseOtherTabs}" IsEnabled="{Binding #window.HasMultipleSessions}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseOtherTabs.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
+						<MenuItem Name="closeTabsRightMenuItem" Command="{Binding #window.CloseMainTabItemsRightOfCommand}" CommandParameter="{Binding $parent[TabItem]}" Header="{DynamicResource String/Common.CloseTabsRight}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseTabsRight.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
+						<MenuItem Command="{Binding #window.CloseAllMainTabItems}" Header="{DynamicResource String/Common.CloseAllTabs}">
+							<MenuItem.Icon>
+								<Image Classes="MenuItem_Icon" Source="{DynamicResource Image/Icon.CloseAllTabs.Outline}"/>
+							</MenuItem.Icon>
+						</MenuItem>
 					</ContextMenu>
 				</Grid.ContextMenu>
 				<Grid Background="{x:Static Brushes.Transparent}" ColumnDefinitions="Auto,*">
@@ -170,6 +185,9 @@
 						                Menu="{StaticResource moveToWindowNativeMenu}"/>
 						<NativeMenuItemSeparator/>
 						<NativeMenuItem Command="{Binding #window.CloseCurrentMainTabItem}" Header="{DynamicResource String/Common.CloseTab}" Gesture="Cmd+W"/>
+						<NativeMenuItem Command="{Binding #window.CloseMainTabItemsOtherThanCurrent}" Header="{DynamicResource String/Common.CloseOtherTabs}" IsEnabled="{Binding #window.HasMultipleSessions}"/>
+						<NativeMenuItem Command="{Binding #window.CloseMainTabItemsRightOfCurrent}" Header="{DynamicResource String/Common.CloseTabsRight}" IsEnabled="{Binding #window.CanCloseMainTabItemsRightOfCurrent}"/>
+						<NativeMenuItem Command="{Binding #window.CloseAllMainTabItems}" Header="{DynamicResource String/Common.CloseAllTabs}"/>
 					</NativeMenu>
 				</NativeMenuItem.Menu>
 			</NativeMenuItem>
