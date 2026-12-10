@@ -18,6 +18,7 @@
 + Added support for temporarily showing the image without filters.
 + Added `ProPhoto RGB` color space.
 + Added support for duplicating a tab, and for moving or duplicating a tab to another window.
++ Added support for closing other tabs, tabs to the right or all tabs at once.
 + Added support for opening multiple files in separate windows.
 + Added support for showing color depth and dimensions of image on the status bar.
 
@@ -27,6 +28,7 @@
 + Moved brightness and color adjustments into the new filter panel.
 + Improved the user experience of adjusting filter parameters.
 + Improved the user experience of full screen mode on macOS.
++ Added context menu of tabs on macOS.
 + The last directories used for opening and saving images are now remembered separately.
 + Improved the user experience of specifying color pre-correction.
 + Improved the accuracy of color pre-correction.
