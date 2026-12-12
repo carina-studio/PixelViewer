@@ -71,7 +71,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			: IAppSuiteApplication.CurrentOrNull?.FindResourceOrDefault("Double/SessionControl.ImageFormatCategoryLabel.Opacity.Disabled", 0.5) ?? 0.5);
 
 	// Constants.
-	const int AttachedScreenCheckingInterval = 500;
 	const int BrightnessAdjustmentGroup = 1;
 	const int ColorAdjustmentGroup = 2;
 	const int ContrastAdjustmentGroup = 3;
@@ -113,7 +112,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 
 	// Fields.
 	readonly ContextMenu alignToIntegerMenu;
-	Screen? attachedScreen;
 	Avalonia.Controls.Window? attachedWindow;
 	readonly Panel bottomPanelContainer;
 	readonly RowDefinition bottomPanelGridRow;
@@ -125,7 +123,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	readonly ForwardedObservableBoolean canSaveOrSaveAsNewProfile;
 	readonly ObservableCommandState<object?> canSaveProfile = new();
 	readonly MutableObservableValue<bool> canShowEvaluateImageDimensionsMenu = new();
-	readonly ScheduledAction checkAttachedScreenAction;
 	readonly ComboBox colorSpaceComboBox;
 	readonly ToggleButton evaluateImageDimensionsButton;
 	readonly ContextMenu evaluateImageDimensionsMenu;
@@ -463,14 +460,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		this.imageScrollViewerPadding = this.Application.FindResourceOrDefault<Thickness>("Thickness/SessionControl.ImageViewer.Padding");
 
 		// create scheduled actions
-		this.checkAttachedScreenAction = new(() =>
-		{
-			var screen = this.attachedWindow?.Screens.ScreenFromWindow(this.attachedWindow);
-			if (this.attachedScreen?.Equals(screen) ?? screen is null)
-				return;
-			this.attachedScreen = screen;
-			this.OnAttachedScreenChanged();
-		});
 		this.hidePanelsByImageViewerSizeAction = new(() =>
 		{
 			if (this.imageViewerGrid.Bounds.Width > this.minImageViewerSizeToHidePanels)
@@ -574,7 +563,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		});
 		this.updateImageCursorAction = new(() =>
 		{
-			var screen = this.attachedWindow?.Screens.ScreenFromWindow(this.attachedWindow);
+			var screen = this.AttachedScreen;
 			if (screen is null || !double.IsFinite(screen.Scaling) || screen.Scaling <= 0)
 				return;
 			var screenScaling = (int)(screen.Scaling * 100 + 0.5);
@@ -662,13 +651,12 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			var x = (double)Math.Max(0, session.SelectedRenderedImagePixelPositionX);
 			var y = (double)Math.Max(0, session.SelectedRenderedImagePixelPositionY);
 			var scale = session.ImageDisplayScale;
-			if (this.attachedScreen is not null)
-				scale /= this.attachedScreen.Scaling; // [Workaround]
+			var screen = this.AttachedScreen;
+			if (screen is not null)
+				scale /= screen.Scaling; // [Workaround]
 			if (!double.IsFinite(scale) || scale <= 0)
 			{
 				this.SetValue(SelectedImageDisplayPixelBoundsProperty, default);
-				if (this.attachedScreen is not null && (!double.IsFinite(this.attachedScreen.Scaling) || this.attachedScreen.Scaling <= 0))
-					this.checkAttachedScreenAction.Schedule();
 				return;
 			}
 			x = (int)(x * scale + 0.5);
@@ -720,6 +708,10 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		this.ScrollImageScrollViewer(center, new Vector(0.5, 0.5));
 		return true;
 	}
+
+
+	// Get the screen which displays the attached window.
+	Screen? AttachedScreen => (this.attachedWindow as ASControls.IMainWindow)?.Screen;
 
 
 	/// <summary>
@@ -993,6 +985,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	{
 		this.Logger.LogWarning("Attached screen changed");
 		this.ReportScreenPixelDensity();
+		this.updateImageCursorAction.Schedule();
 		this.updateSelectedImageDisplayPixelBoundsAction.Schedule();
 	}
 
@@ -1023,10 +1016,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 
 		// attach to window
 		this.attachedWindow = this.FindLogicalAncestorOfType<Avalonia.Controls.Window>()?.Also(it =>
-		{
-			it.PropertyChanged += this.OnWindowPropertyChanged;
-			it.Screens.Changed += this.OnScreensChanged;
-		});
+			it.PropertyChanged += this.OnWindowPropertyChanged);
+		this.OnAttachedScreenChanged();
 	}
 	
 	
@@ -1104,7 +1095,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 
 		// remove event handlers
 		this.Application.StringsUpdated -= this.OnApplicationStringsUpdated;
-		Media.ColorSpace.CustomNameChanged -= this.OnColorSpaceCustomNameChanged;
+		ColorSpace.CustomNameChanged -= this.OnColorSpaceCustomNameChanged;
 		this.RemoveHandler(PointerWheelChangedEvent, this.OnPointerWheelChanged);
 
 		// detach from settings
@@ -1114,10 +1105,9 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		this.attachedWindow = this.attachedWindow?.Let(it =>
 		{
 			it.PropertyChanged -= this.OnWindowPropertyChanged;
-			it.Screens.Changed -= this.OnScreensChanged;
 			return (Avalonia.Controls.Window?)null;
 		});
-		this.checkAttachedScreenAction.Execute();
+		this.OnAttachedScreenChanged();
 
 		// call base
 		base.OnDetachedFromLogicalTree(e);
@@ -1790,11 +1780,6 @@ class SessionControl : UserControl<IAppSuiteApplication>
     }
 
 
-	// Called when any screen changed.
-	void OnScreensChanged(object? sender, EventArgs e) =>
-		this.checkAttachedScreenAction.Schedule();
-
-
 	// Called when property of session changed.
 	void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
 	{
@@ -2052,20 +2037,12 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
 	{
 		var property = e.Property;
-		if (property == BoundsProperty)
-		{
-			if (this.attachedWindow is not CarinaStudio.Controls.Window csWindow || csWindow.IsOpened)
-				this.checkAttachedScreenAction.Schedule(AttachedScreenCheckingInterval);
-		}
+		if (property == ASControls.MainWindow.ScreenProperty)
+			this.OnAttachedScreenChanged();
 		else if (property == HeightProperty || property == WidthProperty)
 		{
 			this.StartUsingSmallRenderedImage();
 			this.stopUsingSmallRenderedImageAction.Reschedule(StopUsingSmallRenderedImageDelay);
-		}
-		else if (property == CarinaStudio.Controls.Window.IsOpenedProperty)
-		{
-			if ((bool)e.NewValue.AsNonNull())
-				this.checkAttachedScreenAction.Execute();
 		}
 		else if (property == Avalonia.Controls.Window.WindowStateProperty)
 		{
@@ -2367,9 +2344,9 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	{
 		if (this.DataContext is not Session session)
 			return;
-		if (this.attachedScreen is null)
+		if (this.AttachedScreen is not { } screen)
 			return;
-		var scaling = this.attachedScreen.Scaling;
+		var scaling = screen.Scaling;
 		if (!double.IsFinite(scaling) || scaling <= 0)
 			return;
 		session.ScreenPixelDensity = scaling;
@@ -2614,11 +2591,15 @@ class SessionControl : UserControl<IAppSuiteApplication>
 
 
 	// Ask user to select the profile to open multiple files with, or return null if user cancels.
-	Task<ImageRenderingProfile?> SelectProfileToOpenFilesAsync() =>
-		new ImageRenderingProfileSelectionDialog().Also(it =>
+	Task<ImageRenderingProfile?> SelectProfileToOpenFilesAsync()
+	{
+		if (this.attachedWindow is null)
+			return Task.FromResult<ImageRenderingProfile?>(null);
+		return new ImageRenderingProfileSelectionDialog().Also(it =>
 		{
 			it.Bind(ImageRenderingProfileSelectionDialog.MessageProperty, this.GetResourceObservable("String/SessionControl.SelectProfileToOpenFiles"));
 		}).ShowDialog<ImageRenderingProfile?>(this.attachedWindow);
+	}
 
 
 	// Set frame rate of playing frames to the given value.
