@@ -1,4 +1,4 @@
-﻿using CarinaStudio;
+using CarinaStudio;
 using CarinaStudio.IO;
 using System;
 using System.Collections.Generic;
@@ -98,7 +98,7 @@ static class FileFormats
         cr2 = Register(new FileFormat(app, "Cr2", [ ".cr2" ], isRawPhoto: true));
         cr3 = Register(new FileFormat(app, "Cr3", [ ".cr3" ], isRawPhoto: true));
         dng = Register(new FileFormat(app, "Dng", [ ".dng" ], isRawPhoto: true));
-        heif = Register(new FileFormat(app, "Heif", [ ".heif", ".heic" ]));
+        heif = Register(new FileFormat(app, "Heif", [ ".heif", ".heic", ".hif" ]));
         jpeg = Register(new FileFormat(app, "Jpeg", [ ".jpg", ".jpeg", ".jpe", ".jfif" ]));
         nef = Register(new FileFormat(app, "Nef", [ ".nef", ".nrw" ], isRawPhoto: true));
         orf = Register(new FileFormat(app, "Orf", [ ".orf", ".ori" ], isRawPhoto: true));

@@ -48,6 +48,7 @@ namespace Carina.PixelViewer
 
 		// Static fields.
 		static readonly StyledProperty<bool> CanCloseMainTabItemsRightOfCurrentProperty = AvaloniaProperty.Register<MainWindow, bool>(nameof(CanCloseMainTabItemsRightOfCurrent));
+		static readonly StyledProperty<bool> CanDuplicateCurrentSessionProperty = AvaloniaProperty.Register<MainWindow, bool>(nameof(CanDuplicateCurrentSession));
 		static readonly DataFormat<byte[]> DraggingSessionFormat = DataFormat.CreateBytesApplicationFormat("DraggingSession");
 		static readonly StyledProperty<bool> HasMultipleSessionsProperty = AvaloniaProperty.Register<MainWindow, bool>(nameof(HasMultipleSessions));
 		static bool IsRefreshingAppIconOnMacOSHintDialogShown;
@@ -245,31 +246,33 @@ namespace Carina.PixelViewer
 		}
 
 
-		// Create tab item for given session.
-		TabItem AttachTabItemToSession(Session session)
+		// Create tab item for given workspace item.
+		TabItem AttachTabItemToWorkspaceItem(IWorkspaceItem item)
 		{
-			// create session control
-			var sessionControl = new SessionControl
+			// create content control
+			Control content = item switch
 			{
-				DataContext = session,
+				ComparisonSession comparison => new SessionControl { Comparison = comparison },
+				_ => new SessionControl { DataContext = item },
 			};
 
 			// create tab item header
-			var header = this.DataTemplates[0].Build(session);
+			var headerTemplate = this.DataTemplates.FirstOrDefault(it => it.Match(item)) ?? this.DataTemplates[0];
+			var header = headerTemplate.Build(item);
 			header?.ContextMenu?.Let(contextMenu =>
 			{
 				contextMenu.Opening += (_, _) =>
 				{
-					this.UpdateCloseMainTabItemsRightOfMenuItem(contextMenu, session);
-					this.UpdateTargetWindowMenuItems(contextMenu, session);
+					this.UpdateCloseMainTabItemsRightOfMenuItem(contextMenu, item);
+					this.UpdateTargetWindowMenuItems(contextMenu, item);
 				};
 			});
 
 			// create tab item
 			var tabItem = new TabItem
 			{
-				Content = sessionControl,
-				DataContext = session,
+				Content = content,
+				DataContext = item,
 				Header = header,
 			};
 			return tabItem;
@@ -355,11 +358,17 @@ namespace Carina.PixelViewer
 
 
 		/// <summary>
+		/// Check whether the current session can be duplicated or not.
+		/// </summary>
+		public bool CanDuplicateCurrentSession => this.GetValue(CanDuplicateCurrentSessionProperty);
+
+
+		/// <summary>
 		/// Close all tab items.
 		/// </summary>
 		public void CloseAllMainTabItems()
 		{
-			foreach (var tabItem in this.mainTabItems.Where(it => it.DataContext is Session).ToArray())
+			foreach (var tabItem in this.mainTabItems.Where(it => it.DataContext is IWorkspaceItem).ToArray())
 				this.CloseMainTabItem(tabItem);
 		}
 
@@ -374,6 +383,13 @@ namespace Carina.PixelViewer
 		// Close given tab item.
 		void CloseMainTabItem(TabItem tabItem)
 		{
+			// close comparison tab
+			if (tabItem.DataContext is ComparisonSession comparison)
+			{
+				(this.DataContext as Workspace)?.Let(workspace => _ = workspace.DetachAndCloseSession(comparison));
+				return;
+			}
+
 			// check session
 			if (tabItem.DataContext is not Session session)
 				return;
@@ -396,7 +412,7 @@ namespace Carina.PixelViewer
 		// Close all tab items except for given one.
 		void CloseMainTabItemsOtherThan(TabItem tabItem)
 		{
-			foreach (var otherTabItem in this.mainTabItems.Where(it => it != tabItem && it.DataContext is Session).ToArray())
+			foreach (var otherTabItem in this.mainTabItems.Where(it => it != tabItem && it.DataContext is IWorkspaceItem).ToArray())
 				this.CloseMainTabItem(otherTabItem);
 		}
 
@@ -420,7 +436,7 @@ namespace Carina.PixelViewer
 			var index = this.mainTabItems.IndexOf(tabItem);
 			if (index < 0)
 				return;
-			foreach (var rightTabItem in this.mainTabItems.Skip(index + 1).Where(it => it.DataContext is Session).ToArray())
+			foreach (var rightTabItem in this.mainTabItems.Skip(index + 1).Where(it => it.DataContext is IWorkspaceItem).ToArray())
 				this.CloseMainTabItem(rightTabItem);
 		}
 
@@ -491,6 +507,7 @@ namespace Carina.PixelViewer
 		// Detach tab item from session.
 		static void DetachTabItemFromSession(TabItem tabItem)
 		{
+			(tabItem.Content as SessionControl)?.Let(it => it.Comparison = null);
 			(tabItem.Header as Control)?.Let((it) => it.DataContext = null);
 			(tabItem.Content as Control)?.Let((it) => it.DataContext = null);
 			tabItem.DataContext = null;
@@ -515,8 +532,11 @@ namespace Carina.PixelViewer
 		/// <summary>
 		/// Duplicate current session right after it.
 		/// </summary>
-		public void DuplicateCurrentSession() =>
-			(this.DataContext as Workspace)?.ActivatedSession?.Let(session => this.DuplicateSessionToWindow(session, this));
+		public void DuplicateCurrentSession()
+		{
+			if ((this.DataContext as Workspace)?.ActivatedSession is Session session)
+				this.DuplicateSessionToWindow(session, this);
+		}
 
 
 		// Duplicate session of given tab item right after it.
@@ -552,7 +572,7 @@ namespace Carina.PixelViewer
 		async Task DuplicateSessionToNewWorkspaceAsync(Session session, Workspace newWorkspace, string? customTitle)
 		{
 			// duplicate session
-			var emptySession = newWorkspace.Sessions.FirstOrDefault();
+			var emptySession = newWorkspace.Sessions.OfType<Session>().FirstOrDefault();
 			try
 			{
 				if (await newWorkspace.DuplicateSessionAsync(session, 0, customTitle) is null)
@@ -616,12 +636,12 @@ namespace Carina.PixelViewer
 		}
 
 
-		// Find index of main tab item attached to given session.
-		int FindMainTabItemIndex(Session session)
+		// Find index of main tab item attached to given workspace item.
+		int FindMainTabItemIndex(IWorkspaceItem item)
 		{
 			for (var i = this.mainTabItems.Count - 1; i >= 0; --i)
 			{
-				if (this.mainTabItems[i].DataContext == session)
+				if (this.mainTabItems[i].DataContext == item)
 					return i;
 			}
 			return -1;
@@ -674,7 +694,7 @@ namespace Carina.PixelViewer
 		internal static void MoveSessionToNewWorkspace(Session session, Workspace newWorkspace)
 		{
 			// find empty session
-			var emptySession = newWorkspace.Sessions.FirstOrDefault();
+			var emptySession = newWorkspace.Sessions.OfType<Session>().FirstOrDefault();
 
 			// transfer session
 			newWorkspace.AttachSession(0, session);
@@ -721,6 +741,7 @@ namespace Carina.PixelViewer
 					this.UpdateCanShowTaskbarIconProgress();
 					break;
 				case nameof(Session.IsSourceOpened):
+					this.UpdateCanDuplicateCurrentSession();
 					if (Platform.IsMacOS)
 						this.updateTargetWindowNativeMenusAction.Schedule();
 					break;
@@ -743,9 +764,9 @@ namespace Carina.PixelViewer
 			base.OnAttachToViewModel(workspace);
 
 			// create tab items
-			foreach (var session in workspace.Sessions)
+			foreach (var item in workspace.Sessions)
 			{
-				var tabItem = this.AttachTabItemToSession(session);
+				var tabItem = this.AttachTabItemToWorkspaceItem(item);
 				this.mainTabItems.Insert(this.mainTabItems.Count - 1, tabItem);
 			}
 
@@ -764,7 +785,8 @@ namespace Carina.PixelViewer
 				workspace.CreateAndAttachSession();
 
 			// attach to activated session
-			workspace.ActivatedSession?.Let(this.AttachToActivatedSession);
+			if (workspace.ActivatedSession is Session activatedSession)
+				this.AttachToActivatedSession(activatedSession);
 		}
 
 
@@ -852,14 +874,15 @@ namespace Carina.PixelViewer
 				return;
 			}
 			
-			// handle session dragging
-			if (e.DataTransfer.TryGetGCHandle(DraggingSessionFormat, out var sessionHandle) 
-			    && sessionHandle.Target is Session session
+			// handle workspace item dragging
+			if (e.DataTransfer.TryGetGCHandle(DraggingSessionFormat, out var itemHandle) 
+			    && itemHandle.Target is IWorkspaceItem item
 			    && e.ItemIndex < this.mainTabItems.Count - 1)
 			{
 				// find source position
-				var workspace = (Workspace)session.Owner.AsNonNull();
-				var srcIndex = workspace.Sessions.IndexOf(session);
+				if ((item as CarinaStudio.ViewModels.ViewModel)?.Owner is not Workspace workspace)
+					return;
+				var srcIndex = workspace.Sessions.IndexOf(item);
 				if (srcIndex < 0)
 					return;
 				
@@ -925,14 +948,15 @@ namespace Carina.PixelViewer
 				return;
 			}
 
-			// drop session
-			if (e.DataTransfer.TryGetGCHandle(DraggingSessionFormat, out var sessionHandle)
-			    && sessionHandle.Target is Session session
+			// drop workspace item
+			if (e.DataTransfer.TryGetGCHandle(DraggingSessionFormat, out var itemHandle)
+			    && itemHandle.Target is IWorkspaceItem item
 			    && e.ItemIndex < this.mainTabItems.Count - 1)
 			{
 				// find source position
-				var srcWorkspace = (Workspace)session.Owner.AsNonNull();
-				var srcIndex = srcWorkspace.Sessions.IndexOf(session);
+				if ((item as CarinaStudio.ViewModels.ViewModel)?.Owner is not Workspace srcWorkspace)
+					return;
+				var srcIndex = srcWorkspace.Sessions.IndexOf(item);
 				if (srcIndex < 0)
 					return;
 				
@@ -941,7 +965,7 @@ namespace Carina.PixelViewer
 					? e.ItemIndex
 					: e.ItemIndex + 1;
 				
-				// move session
+				// move workspace item
 				if (srcWorkspace == this.DataContext)
 				{
 					// move in the window
@@ -966,8 +990,18 @@ namespace Carina.PixelViewer
 					// [Workaround] Sometimes the content of tab item will gone after moving tab item
 					this.RefreshMainTabItemContent();
 				}
-				else
-					this.AttachSessionFromOtherWindow(session, targetIndex);
+				else if (this.DataContext is Workspace targetWorkspace)
+				{
+					// attach to target workspace
+					targetWorkspace.AttachWorkspaceItem(targetIndex, item);
+					targetWorkspace.ActivatedSession = item;
+
+					// [Workaround] Sometimes the content of tab item will gone after moving tab item
+					this.RefreshMainTabItemContent();
+
+					// activate
+					this.ActivateAndBringToFront();
+				}
 
 				// complete
 				e.Handled = true;
@@ -995,10 +1029,15 @@ namespace Carina.PixelViewer
 			{
 				// update activated session, a tab item whose session has been detached from the workspace activates nothing
 				var sessionControl = this.mainTabControl.SelectedItem as Control;
-				var session = sessionControl?.DataContext as Session;
+				var item = sessionControl?.DataContext as IWorkspaceItem;
 				(this.DataContext as Workspace)?.Let(workspace =>
 				{
-					workspace.ActivatedSession = session?.Owner == workspace ? session : null;
+					workspace.ActivatedSession = item switch
+					{
+						Session session => session.Owner == workspace ? session : null,
+						ComparisonSession comparison => comparison.Owner == workspace ? comparison : null,
+						_ => null,
+					};
 				});
 
 				// update state of closing tab items
@@ -1145,11 +1184,11 @@ namespace Carina.PixelViewer
 				case NotifyCollectionChangedAction.Add:
 				{
 					var tabIndex = e.NewStartingIndex;
-					foreach (Session? session in e.NewItems.AsNonNull())
+					foreach (IWorkspaceItem? item in e.NewItems.AsNonNull())
 					{
-						if (session is null)
+						if (item is null)
 							continue;
-						var tabItem = this.AttachTabItemToSession(session);
+						var tabItem = this.AttachTabItemToWorkspaceItem(item);
 						this.mainTabItems.Insert(tabIndex, tabItem);
 						this.mainTabControl.SelectedIndex = tabIndex++;
 					}
@@ -1165,11 +1204,11 @@ namespace Carina.PixelViewer
 				}
 				case NotifyCollectionChangedAction.Remove:
 				{
-					foreach (Session? session in e.OldItems.AsNonNull())
+					foreach (IWorkspaceItem? item in e.OldItems.AsNonNull())
 					{
-						if (session is null)
+						if (item is null)
 							continue;
-						var tabIndex = this.FindMainTabItemIndex(session);
+						var tabIndex = this.FindMainTabItemIndex(item);
 						if (tabIndex < 0)
 							continue;
 						if (this.mainTabControl.SelectedIndex == tabIndex)
@@ -1214,17 +1253,17 @@ namespace Carina.PixelViewer
 			if (Platform.IsLinux)
 				return;
 
-			// get session
-			if((e.Item as TabItem)?.DataContext is not Session session)
+			// get workspace item
+			if((e.Item as TabItem)?.DataContext is not IWorkspaceItem item)
 				return;
 			
 			// prepare dragging data
 			var data = new DataTransfer();
-			var sessionHandle = GCHandle.Alloc(session, GCHandleType.Weak);
-			data.Add(DraggingSessionFormat, sessionHandle);
+			var itemHandle = GCHandle.Alloc(item, GCHandleType.Weak);
+			data.Add(DraggingSessionFormat, itemHandle);
 
-			// start dragging session
-			DragDrop.DoDragDropAsync(e.PointerPressedEventArgs, data, DragDropEffects.Move).GetAwaiter().UnsafeOnCompleted(() => sessionHandle.Free());
+			// start dragging workspace item
+			DragDrop.DoDragDropAsync(e.PointerPressedEventArgs, data, DragDropEffects.Move).GetAwaiter().UnsafeOnCompleted(() => itemHandle.Free());
 		}
 
 
@@ -1245,10 +1284,11 @@ namespace Carina.PixelViewer
 				}
 				else if (this.mainTabControl.SelectedIndex != tabIndex)
 					this.mainTabControl.SelectedIndex = tabIndex;
-				if (activatedSession is not null)
-					this.AttachToActivatedSession(activatedSession);
+				if (activatedSession is Session session)
+					this.AttachToActivatedSession(session);
 				else
 					this.DetachFromActivatedSession();
+				this.UpdateCanDuplicateCurrentSession();
 				if (Platform.IsMacOS)
 					this.updateTargetWindowNativeMenusAction.Schedule();
 			}
@@ -1274,7 +1314,7 @@ namespace Carina.PixelViewer
 			}
 
 			// select an empty session, or create one
-			var session = workspace.Sessions.FirstOrDefault(it => string.IsNullOrEmpty(it.SourceFileName)) ?? workspace.CreateAndAttachSession();
+			var session = workspace.Sessions.OfType<Session>().FirstOrDefault(it => string.IsNullOrEmpty(it.SourceFileName)) ?? workspace.CreateAndAttachSession();
 			workspace.ActivatedSession = session;
 
 			// find the control of the session
@@ -1346,8 +1386,8 @@ namespace Carina.PixelViewer
 		// Reset title of session.
 		void ResetSessionTitle(TabItem tabItem)
         {
-			if (tabItem.DataContext is Session session)
-				session.CustomTitle = null;
+			if (tabItem.DataContext is IWorkspaceItem item)
+				item.CustomTitle = null;
 		}
 
 
@@ -1378,21 +1418,21 @@ namespace Carina.PixelViewer
 		// Set custom title of session.
 		async Task SetCustomSessionTitle(TabItem tabItem)
 		{
-			// check session
-			if (tabItem.DataContext is not Session session)
+			// check item
+			if (tabItem.DataContext is not IWorkspaceItem item)
 				return;
 
 			// input custom title
 			var customTitle = await new TextInputDialog()
 			{
-				InitialText = session.CustomTitle,
+				InitialText = item.CustomTitle,
 				Message = this.GetResourceObservable("String/MainWindow.SetCustomSessionTitle.Message"),
 			}.ShowDialog(this);
 			if (string.IsNullOrWhiteSpace(customTitle))
 				return;
 
 			// set title
-			session.CustomTitle = customTitle;
+			item.CustomTitle = customTitle;
 		}
 
 
@@ -1439,6 +1479,11 @@ namespace Carina.PixelViewer
 		}
 
 
+		// Update whether the current session can be duplicated or not.
+		void UpdateCanDuplicateCurrentSession() =>
+			this.SetValue(CanDuplicateCurrentSessionProperty, (this.DataContext as Workspace)?.ActivatedSession is Session { IsSourceOpened: true });
+
+
 		// Update whether the progress of taskbar icon can be shown or not.
 		void UpdateCanShowTaskbarIconProgress()
 		{
@@ -1460,19 +1505,27 @@ namespace Carina.PixelViewer
 
 
 		// Update menu items of the context menu of a tab item for moving or copying its session to other windows.
-		void UpdateTargetWindowMenuItems(ContextMenu contextMenu, Session session)
+		void UpdateTargetWindowMenuItems(ContextMenu contextMenu, IWorkspaceItem item)
 		{
 			foreach (var menuItem in contextMenu.Items.OfType<MenuItem>())
 			{
 				// select action
-				Action<MainWindow?>? selectWindow = menuItem.Name switch
+				Action<MainWindow?>? selectWindow = (item, menuItem.Name) switch
 				{
-					"duplicateToWindowMenuItem" => window => this.DuplicateSessionToWindow(session, window),
-					"moveToWindowMenuItem" => window => this.MoveSessionToWindow(session, window),
+					(Session session, "duplicateToWindowMenuItem") => window => this.DuplicateSessionToWindow(session, window),
+					(Session session, "moveToWindowMenuItem") => window => this.MoveSessionToWindow(session, window),
 					_ => null,
 				};
 				if (selectWindow is null)
+				{
+					// moving or duplicating a comparison is not supported
+					if (menuItem.Name is "duplicateToWindowMenuItem" or "moveToWindowMenuItem")
+					{
+						menuItem.Items.Clear();
+						menuItem.IsEnabled = false;
+					}
 					continue;
+				}
 
 				// update menu items
 				menuItem.Items.Clear();
@@ -1484,9 +1537,9 @@ namespace Carina.PixelViewer
 
 
 		// Update whether the menu item of closing tab items at the right of the tab item of given session is enabled or not.
-		void UpdateCloseMainTabItemsRightOfMenuItem(ContextMenu contextMenu, Session session)
+		void UpdateCloseMainTabItemsRightOfMenuItem(ContextMenu contextMenu, IWorkspaceItem item)
 		{
-			var index = this.FindMainTabItemIndex(session);
+			var index = this.FindMainTabItemIndex(item);
 			foreach (var menuItem in contextMenu.Items.OfType<MenuItem>())
 			{
 				if (menuItem.Name == "closeTabsRightMenuItem")
@@ -1501,9 +1554,10 @@ namespace Carina.PixelViewer
 			// update menu for copying session, its items are disabled when nothing can be copied because macOS keeps a menu item with submenu enabled
 			var menuItems = this.BuildTargetWindowNativeMenuItems(window =>
 			{
-				(this.DataContext as Workspace)?.ActivatedSession?.Let(session => this.DuplicateSessionToWindow(session, window));
+				if ((this.DataContext as Workspace)?.ActivatedSession is Session session)
+					this.DuplicateSessionToWindow(session, window);
 			}, true);
-			if ((this.DataContext as Workspace)?.ActivatedSession?.IsSourceOpened != true)
+			if ((this.DataContext as Workspace)?.ActivatedSession is not Session activatedSession || !activatedSession.IsSourceOpened)
 			{
 				foreach (var menuItem in menuItems.OfType<NativeMenuItem>())
 					menuItem.IsEnabled = false;
@@ -1514,7 +1568,8 @@ namespace Carina.PixelViewer
 			// update menu for moving session
 			menuItems = this.BuildTargetWindowNativeMenuItems(window =>
 			{
-				(this.DataContext as Workspace)?.ActivatedSession?.Let(session => this.MoveSessionToWindow(session, window));
+				if ((this.DataContext as Workspace)?.ActivatedSession is Session session)
+					this.MoveSessionToWindow(session, window);
 			}, this.HasMultipleSessions);
 			this.moveToWindowNativeMenu.Items.Clear();
 			this.moveToWindowNativeMenu.Items.AddAll(menuItems);

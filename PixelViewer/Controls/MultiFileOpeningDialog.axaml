@@ -55,6 +55,16 @@
 					<TextBlock asControls:TextElement.Role="DescriptionBelowLabel" Text="{asXaml:StringResource MultiFileOpeningDialog.FrameSequence.Description}"/>
 				</StackPanel>
 			</RadioButton>
+			<Separator asControls:DialogElement.SeparatorType="Small"/>
+
+			<!-- Compare side by side -->
+			<RadioButton Name="compareImagesRadioButton" Classes="MultiFileOpeningDialog_ModeButton" GroupName="Mode" IsEnabled="{Binding #dialog.CanCompareImages}" Theme="{StaticResource {x:Type ToggleButton}}">
+				<StackPanel>
+					<TextBlock Classes="MultiFileOpeningDialog_ModeButton_Label" Text="{asXaml:StringResource MultiFileOpeningDialog.CompareImages}"/>
+					<TextBlock asControls:TextElement.Role="DescriptionBelowLabel" Text="{asXaml:StringResource MultiFileOpeningDialog.CompareImages.Description}"/>
+					<TextBlock asControls:TextElement.Role="WarningDescriptionBelowCheckBox" IsVisible="{Binding !#dialog.CanCompareImages}" Text="{asXaml:StringResource MultiFileOpeningDialog.CompareImages.TooManyFiles}"/>
+				</StackPanel>
+			</RadioButton>
 		</StackPanel>
 
 	</DockPanel>

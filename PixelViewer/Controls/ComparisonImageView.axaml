@@ -1,0 +1,5 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Carina.PixelViewer.Controls.ComparisonImageView">
+	<Border Name="cellsContainer" Background="{DynamicResource Brush/WorkingArea.Background}"/>
+</UserControl>
