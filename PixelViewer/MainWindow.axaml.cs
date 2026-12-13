@@ -671,7 +671,7 @@ namespace Carina.PixelViewer
 
 
 		// Move given session to the workspace of a new window.
-		static void MoveSessionToNewWorkspace(Session session, Workspace newWorkspace)
+		internal static void MoveSessionToNewWorkspace(Session session, Workspace newWorkspace)
 		{
 			// find empty session
 			var emptySession = newWorkspace.Sessions.FirstOrDefault();

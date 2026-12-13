@@ -2228,20 +2228,20 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	}
 
 
-	// Open each of the given files in a main window, the first one in the window of this control, the others in the other main windows from the most recently active one, then in new windows if there are not enough of them.
+	// Open each of the given files in a main window, the first one in the window of this control, the others in the other main windows in the same desktop from the most recently active one, then in new windows if there are not enough of them.
 	async Task OpenFilesInWindowsAsync(IList<string> fileNames, ImageRenderingProfile profile)
 	{
 		// check state
 		if (this.attachedWindow is not ASControls.MainWindow currentWindow)
 			return;
 
-		// select existing windows
+		// select existing windows in the same desktop, which are the ones laid out together
 		var windows = new List<ASControls.MainWindow> { currentWindow };
 		foreach (var window in this.Application.RecentlyActiveMainWindows.ToArray())
 		{
 			if (windows.Count >= fileNames.Count)
 				break;
-			if (window != currentWindow && !window.IsClosed)
+			if (window != currentWindow && !window.IsClosed && ASControls.WindowExtensions.IsInSameDesktop(window, currentWindow))
 				windows.Add(window);
 		}
 
