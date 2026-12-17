@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Carina.PixelViewer.Controls;
 using Carina.PixelViewer.ViewModels;
 using CarinaStudio;
@@ -90,17 +91,7 @@ namespace Carina.PixelViewer
 			this.SetCustomSessionTitleCommand = new Command<TabItem>(this.SetCustomSessionTitle);
 
 			// create icons for native menu items
-			if (Platform.IsMacOS)
-			{
-				var app = this.Application;
-				var resources = this.Resources;
-				foreach (var resourceName in NativeMenuItemIconResourceNames)
-				{
-					if (app.FindResourceOrDefault<IImage>($"Image/{resourceName}") is not { } image)
-						continue;
-					resources[$"Bitmap/{resourceName}"] = image.ToNativeMenuItemIcon();
-				}
-			}
+			this.UpdateNativeMenuItemIcons();
 
 			// initialize Avalonia resources
 			AvaloniaXamlLoader.Load(this);
@@ -200,6 +191,7 @@ namespace Carina.PixelViewer
 			this.AddHandler(KeyUpEvent, this.OnPreviewKeyUp, RoutingStrategies.Tunnel);
 
 			// attach to application
+			this.Application.PropertyChanged += this.OnApplicationPropertyChanged;
 			if (Platform.IsMacOS)
 				(this.Application.RecentlyActiveMainWindows as INotifyCollectionChanged)?.Let(it => it.CollectionChanged += this.OnRecentlyActiveMainWindowsChanged);
 			this.Application.StringsUpdated += this.OnApplicationStringsUpdated;
@@ -728,6 +720,14 @@ namespace Carina.PixelViewer
 		}
 
 
+		// Called when property of application changed.
+		void OnApplicationPropertyChanged(object? sender, PropertyChangedEventArgs e)
+		{
+			if (e.PropertyName is nameof(App.EffectiveThemeMode) or nameof(App.SystemThemeMode))
+				this.UpdateNativeMenuItemIcons();
+		}
+
+
 		// Called when strings of application updated.
 		void OnApplicationStringsUpdated(object? sender, EventArgs e)
 		{
@@ -786,6 +786,7 @@ namespace Carina.PixelViewer
 			}
 			
 			// detach from application
+			this.Application.PropertyChanged -= this.OnApplicationPropertyChanged;
 			if (Platform.IsMacOS)
 				(this.Application.RecentlyActiveMainWindows as INotifyCollectionChanged)?.Let(it => it.CollectionChanged -= this.OnRecentlyActiveMainWindowsChanged);
 			this.Application.StringsUpdated -= this.OnApplicationStringsUpdated;
@@ -1456,6 +1457,45 @@ namespace Carina.PixelViewer
 
 			// update state of taskbar icon
 			this.updateTitleBarAction.Schedule();
+		}
+
+
+		// Update icons of native menu items to match the theme mode.
+		void UpdateNativeMenuItemIcons()
+		{
+			// check platform
+			if (!Platform.IsMacOS)
+				return;
+
+			// create icons
+			var app = this.Application;
+			var resources = this.Resources;
+			var newIcons = new Dictionary<object, Bitmap>();
+			foreach (var resourceName in NativeMenuItemIconResourceNames)
+			{
+				if (app.FindResourceOrDefault<IImage>($"Image/{resourceName}") is not { } image)
+					continue;
+				var key = $"Bitmap/{resourceName}";
+				var icon = image.ToNativeMenuItemIcon();
+				if (resources.TryGetValue(key, out var oldIcon) && oldIcon is not null)
+					newIcons[oldIcon] = icon;
+				resources[key] = icon;
+			}
+
+			// replace icons of native menu items which were created before
+			void ReplaceIcons(NativeMenu menu)
+			{
+				foreach (var item in menu.Items)
+				{
+					if (item is not NativeMenuItem menuItem)
+						continue;
+					if (menuItem.Icon is not null && newIcons.TryGetValue(menuItem.Icon, out var icon))
+						menuItem.Icon = icon;
+					menuItem.Menu?.Let(ReplaceIcons);
+				}
+			}
+			if (newIcons.IsNotEmpty())
+				NativeMenu.GetMenu(this)?.Let(ReplaceIcons);
 		}
 
 

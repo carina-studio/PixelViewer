@@ -24,6 +24,8 @@
 
 ## Improvement
 + Improved the overall performance of the user interface.
++ Theme is now applied immediately without restarting windows.
++ Updated built-in fonts to newer versions.
 + Redesigned the rendering parameters panel.
 + Moved brightness and color adjustments into the new filter panel.
 + Improved the user experience of adjusting filter parameters.

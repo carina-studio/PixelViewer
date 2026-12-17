@@ -1,37 +1,56 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-<Styles xmlns="https://github.com/avaloniaui" 
-		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-	<!-- Resources -->
-	<Styles.Resources>
+	<!-- BitmapHistogramsView -->
+	<Color x:Key="Color/BitmapHistogramsView.BlueHistogram.Background.End">#3f3fff</Color>
+	<StaticResourceExtension x:Key="Color/BitmapHistogramsView.BlueHistogram.Background.Start" ResourceKey="Color/BitmapHistogramsView.LuminanceHistogram.Background.Start"/>
+	<StaticResourceExtension x:Key="Color/BitmapHistogramsView.BlueHistogram.Border" ResourceKey="Color/BitmapHistogramsView.BlueHistogram.Background.End"/>
+	<Color x:Key="Color/BitmapHistogramsView.GreenHistogram.Background.End">#32cc32</Color>
+	<StaticResourceExtension x:Key="Color/BitmapHistogramsView.GreenHistogram.Background.Start" ResourceKey="Color/BitmapHistogramsView.LuminanceHistogram.Background.Start"/>
+	<StaticResourceExtension x:Key="Color/BitmapHistogramsView.GreenHistogram.Border" ResourceKey="Color/BitmapHistogramsView.GreenHistogram.Background.End"/>
+	<Color x:Key="Color/BitmapHistogramsView.LuminanceHistogram.Background.End">#bfbfbf</Color>
+	<Color x:Key="Color/BitmapHistogramsView.LuminanceHistogram.Background.Start">#5fbfbfbf</Color>
+	<StaticResourceExtension x:Key="Color/BitmapHistogramsView.LuminanceHistogram.Border" ResourceKey="Color/BitmapHistogramsView.LuminanceHistogram.Background.End"/>
+	<Color x:Key="Color/BitmapHistogramsView.MeanOfBlue">#80b0ff</Color>
+	<Color x:Key="Color/BitmapHistogramsView.MeanOfGreen">#99ff99</Color>
+	<Color x:Key="Color/BitmapHistogramsView.MeanOfLuminance">#ffffff</Color>
+	<Color x:Key="Color/BitmapHistogramsView.MeanOfRed">#ff9a9a</Color>
+	<Color x:Key="Color/BitmapHistogramsView.MinMax.Background">#555555</Color>
+	<Color x:Key="Color/BitmapHistogramsView.RedHistogram.Background.End">#ff3f3f</Color>
+	<StaticResourceExtension x:Key="Color/BitmapHistogramsView.RedHistogram.Background.Start" ResourceKey="Color/BitmapHistogramsView.LuminanceHistogram.Background.Start"/>
+	<StaticResourceExtension x:Key="Color/BitmapHistogramsView.RedHistogram.Border" ResourceKey="Color/BitmapHistogramsView.RedHistogram.Background.End"/>
 
-		<!-- SessionControl -->
-		<Color x:Key="Color/SessionControl.ColorSpaceLabel.Background.Custom">#002c4d</Color>
-		<Color x:Key="Color/SessionControl.ColorSpaceLabel.Background.EmbeddedInFile">#003333</Color>
-		<Color x:Key="Color/SessionControl.ColorSpaceLabel.Background.SystemDefined">#34004d</Color>
-		<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.Custom">#0085e5</Color>
-		<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.EmbeddedInFile">#007f7f</Color>
-		<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.SystemDefined">#ae00ff</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.ARGB">#34004d</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.Bayer">#00331c</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.Compressed">#330000</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.Luminance">#222222</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.RGB">#002c4d</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.Unclassified">#333333</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.UserDefined">#4d2c00</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.YUV">#003333</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border">#7f7f7f</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.ARGB">#ae00ff</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.Bayer">#007f46</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.Compressed">#990000</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.Luminance">#aaaaaa</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.RGB">#0085e5</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.Unclassified">#7f7f7f</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.UserDefined">#e58500</Color>
-		<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.YUV">#007f7f</Color>
-		<Color x:Key="Color/SessionControl.ProfileTypeLabel.Background.FileFormat">#000000</Color>
-		<Color x:Key="Color/SessionControl.StatusBar.Background.Inactive">#606060</Color>
-		
-	</Styles.Resources>
+	<!-- SessionControl -->
+	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Background.Custom">#002c4d</Color>
+	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Background.EmbeddedInFile">#003333</Color>
+	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Background.SystemDefined">#34004d</Color>
+	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.Custom">#0085e5</Color>
+	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.EmbeddedInFile">#007f7f</Color>
+	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.SystemDefined">#ae00ff</Color>
+	<Color x:Key="Color/SessionControl.FilterParamsSlider.Track.Brightness.End">#ffffff</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background">#000000</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.ARGB">#34004d</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.Bayer">#00331c</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.Compressed">#330000</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.Luminance">#222222</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.RGB">#002c4d</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.Unclassified">#333333</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.UserDefined">#4d2c00</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.YUV">#003333</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border">#7f7f7f</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.ARGB">#ae00ff</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.Bayer">#007f46</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.Compressed">#990000</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.Luminance">#aaaaaa</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.RGB">#0085e5</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.Unclassified">#7f7f7f</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.UserDefined">#e58500</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Border.YUV">#007f7f</Color>
+	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Foreground">#ffffff</Color>
+	<Color x:Key="Color/SessionControl.ImageViewer.Placeholder.Mask">#bb000000</Color>
+	<Color x:Key="Color/SessionControl.ImageViewer.Placeholder.Mask.WithThumbnail">#80000000</Color>
+	<Color x:Key="Color/SessionControl.ProfileTypeLabel.Background.FileFormat">#000000</Color>
+	<Color x:Key="Color/SessionControl.StatusBar.Background.Inactive">#606060</Color>
 
-</Styles>
+</ResourceDictionary>

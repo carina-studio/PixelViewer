@@ -109,6 +109,7 @@ namespace Carina.PixelViewer
 
 
 		// Fields.
+		Controls.ApplicationOptionsDialog? appOptionsDialog;
 		bool isLaunchFilePathTaken;
 
 
@@ -300,22 +301,9 @@ namespace Carina.PixelViewer
 		}
 
 
-		// Load theme.
-        protected override IStyle OnLoadTheme(ThemeMode themeMode)
-        {
-	        var baseUri = $"avares://{this.Assembly.GetName().Name}/";
-	        var baseStyles = new StyleInclude(new Uri(baseUri)) { Source = new("/Styles/Base.axaml", UriKind.Relative) };
-	        var styles = themeMode switch
-			{
-				ThemeMode.Light => new StyleInclude(new Uri(baseUri)) { Source = new("/Styles/Light.axaml", UriKind.Relative) },
-				_ => new StyleInclude(new Uri(baseUri)) { Source = new("/Styles/Dark.axaml", UriKind.Relative) },
-			};
-			return new Styles().Also(it =>
-			{
-				it.Add(baseStyles);
-				it.Add(styles);
-			});
-		}
+		/// <inheritdoc/>
+		protected override IStyle OnLoadStyles() =>
+			new StyleInclude(new Uri($"avares://{this.Assembly.GetName().Name}/")) { Source = new("/Styles/Base.axaml", UriKind.Relative) };
 
 
 		// Called when user click the native menu item.
@@ -324,10 +312,10 @@ namespace Carina.PixelViewer
 			switch ((sender as NativeMenuItem)?.CommandParameter as string)
 			{
 				case "AppInfo":
-					this.ShowApplicationInfoDialog();
+					_ = this.ShowApplicationInfoDialogAsync();
 					break;
 				case "AppOptions":
-					this.ShowApplicationOptionsDialog();
+					_ = this.ShowApplicationOptionsDialogAsync();
 					break;
 				case "Feedback":
 					this.OpenFeedbackPage();
@@ -411,30 +399,7 @@ namespace Carina.PixelViewer
 			this.UpdateSplashWindowProgress(0.1);
 
 			// setup native menu
-			if (Platform.IsMacOS)
-			{
-				var app = (IAvaloniaApplication)this;
-				NativeMenu.GetMenu(this)?.Let(menu =>
-				{
-					for (var i = menu.Items.Count - 1; i >= 0; --i)
-					{
-						var item = menu.Items[i];
-						if (item is not NativeMenuItem menuItem)
-							continue;
-						switch (menuItem.CommandParameter as string)
-						{
-							case "AppInfo":
-								menuItem.Icon = app.FindResourceOrDefault<IImage?>("Image/Icon.Information.Outline")?.ToNativeMenuItemIcon();
-								break;
-							case "Feedback":
-								menuItem.Icon = app.FindResourceOrDefault<IImage?>("Image/Icon.Chat.Outline")?.ToNativeMenuItemIcon();
-								break;
-							default:
-								break;
-						}
-					}
-				});
-			}
+			this.UpdateNativeMenuItemIcons();
 			
 			// attach to product manager
 			this.ProductManager.Let(it =>
@@ -495,6 +460,18 @@ namespace Carina.PixelViewer
 				this.IsProVersionActivated = isActivated;
 				this.OnPropertyChanged(nameof(IsProVersionActivated));
 			}
+		}
+
+
+		/// <inheritdoc/>
+		protected override void OnPropertyChanged(string propertyName)
+		{
+			// call base
+			base.OnPropertyChanged(propertyName);
+
+			// update native menu item icons
+			if (propertyName is nameof(EffectiveThemeMode) or nameof(SystemThemeMode))
+				this.UpdateNativeMenuItemIcons();
 		}
 
 
@@ -698,12 +675,27 @@ namespace Carina.PixelViewer
 		public override async Task ShowApplicationOptionsDialogAsync(Avalonia.Controls.Window? owner, string? sectionName = null)
 		{
 			owner?.ActivateAndBringToFront();
-			var dialog = new Controls.ApplicationOptionsDialog();
+			if (this.appOptionsDialog is { } dialog)
+			{
+				dialog.ActivateAndBringToFront();
+				await dialog.WaitForClosingDialogAsync();
+				return;
+			}
+			dialog = new Controls.ApplicationOptionsDialog();
 			if (Enum.TryParse<Controls.ApplicationOptionsDialogSection>(sectionName, out var section))
 				dialog.InitialFocusedSection = section;
-			var result = await (owner != null
-				? dialog.ShowDialog<ApplicationOptionsDialogResult>(owner)
-				: dialog.ShowDialog<ApplicationOptionsDialogResult>());
+			ApplicationOptionsDialogResult result;
+			try
+			{
+				this.appOptionsDialog = dialog;
+				result = await (owner != null
+					? dialog.ShowDialog<ApplicationOptionsDialogResult>(owner)
+					: dialog.ShowDialog<ApplicationOptionsDialogResult>());
+			}
+			finally
+			{
+				this.appOptionsDialog = null;
+			}
 			switch (result)
 			{
 				case ApplicationOptionsDialogResult.RestartApplicationNeeded:
@@ -741,6 +733,35 @@ namespace Carina.PixelViewer
 				return null;
 			this.isLaunchFilePathTaken = true;
 			return this.LaunchOptions.TryGetValue(FilePathKey, out var filePath) ? filePath as string : null;
+		}
+
+
+		// Update icons of native menu items to match the theme mode.
+		void UpdateNativeMenuItemIcons()
+		{
+			// check platform
+			if (!Platform.IsMacOS)
+				return;
+
+			// update icons
+			var app = (IAvaloniaApplication)this;
+			NativeMenu.GetMenu(this)?.Let(menu =>
+			{
+				foreach (var item in menu.Items)
+				{
+					if (item is not NativeMenuItem menuItem)
+						continue;
+					switch (menuItem.CommandParameter as string)
+					{
+						case "AppInfo":
+							menuItem.Icon = app.FindResourceOrDefault<IImage?>("Image/Icon.Information.Outline")?.ToNativeMenuItemIcon();
+							break;
+						case "Feedback":
+							menuItem.Icon = app.FindResourceOrDefault<IImage?>("Image/Icon.Chat.Outline")?.ToNativeMenuItemIcon();
+							break;
+					}
+				}
+			});
 		}
 
 

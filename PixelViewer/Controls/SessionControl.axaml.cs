@@ -2672,6 +2672,20 @@ class SessionControl : UserControl<IAppSuiteApplication>
 
 
 	/// <summary>
+	/// Show application info dialog.
+	/// </summary>
+	public void ShowApplicationInfoDialog() =>
+		_ = this.Application.ShowApplicationInfoDialogAsync();
+
+
+	/// <summary>
+	/// Show application options dialog.
+	/// </summary>
+	public void ShowApplicationOptionsDialog() =>
+		_ = this.Application.ShowApplicationOptionsDialogAsync();
+
+
+	/// <summary>
 	/// Show color space info.
 	/// </summary>
 	public void ShowColorSpaceInfo()
