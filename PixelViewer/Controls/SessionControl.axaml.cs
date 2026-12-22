@@ -146,6 +146,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	readonly Control imageViewerGrid;
 	ASControls.Notification? insufficientMemoryForRenderedImagesNotification;
 	bool isFirstImageViewerBoundsChanged = true;
+	bool isShowingUnfilteredImageByButton;
+	bool isShowingUnfilteredImageByKey;
 	// True while a gesture handler (pinch / trackpad magnify) is driving the current zoom.
 	// Read by OnSessionPropertyChanged to choose the pivot source and skip its own pivot capture/clear.
 	bool isZoomingByGesture;
@@ -392,7 +394,10 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			it.AddHandler(PointerPressedEvent, (_, e) =>
 			{
 				if (e.GetCurrentPoint(it).Properties.IsLeftButtonPressed && this.DataContext is Session session)
-					session.ShowUnfilteredImage = true;
+				{
+					this.isShowingUnfilteredImageByButton = true;
+					this.UpdateShowingUnfilteredImage(session);
+				}
 			}, RoutingStrategies.Tunnel);
 
 			// stop showing the image without filters after the toggling by clicking, or when the pointer is released elsewhere
@@ -406,7 +411,10 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					return;
 				e.Handled = true;
 				if (this.DataContext is Session session)
-					session.ShowUnfilteredImage = true;
+				{
+					this.isShowingUnfilteredImageByButton = true;
+					this.UpdateShowingUnfilteredImage(session);
+				}
 			}, RoutingStrategies.Tunnel);
 			it.AddHandler(KeyUpEvent, (_, e) =>
 			{
@@ -420,8 +428,15 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			// stop showing the image without filters
 			void StopShowingUnfilteredImage()
 			{
-				if (this.DataContext is Session session)
-					session.ShowUnfilteredImage = false;
+				// update state
+				if (this.DataContext is not Session session)
+					return;
+				this.isShowingUnfilteredImageByButton = false;
+				this.UpdateShowingUnfilteredImage(session);
+
+				// keep the button checked while the key is still being held, clicking the button has unchecked it
+				if (session.ShowUnfilteredImage)
+					it.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
 			}
 		});
 		var workingAreaColumnDefs = this.Get<Grid>("workingAreaGrid").ColumnDefinitions;
@@ -1117,6 +1132,14 @@ class SessionControl : UserControl<IAppSuiteApplication>
     // Called to detach from session.
     void OnDetachFromSession(Session session)
     {
+	    // stop showing the image without filters
+	    if (this.isShowingUnfilteredImageByButton || this.isShowingUnfilteredImageByKey)
+	    {
+		    this.isShowingUnfilteredImageByButton = false;
+		    this.isShowingUnfilteredImageByKey = false;
+		    this.UpdateShowingUnfilteredImage(session);
+	    }
+
 	    // detach
 	    session.ImageSavingCompleted -= this.OnImageSavingCompleted;
 	    session.PropertyChanged -= this.OnSessionPropertyChanged;
@@ -1655,12 +1678,36 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					break;
 			}
 		}
+		else if (e.KeyModifiers == KeyModifiers.None)
+		{
+			switch (e.Key)
+			{
+				case Key.D:
+					// show the image without filters while the key is being held, which repeats this event
+					if (!isFocusedOnEditor && session.IsFilteringRenderedImageNeeded)
+					{
+						this.isShowingUnfilteredImageByKey = true;
+						this.UpdateShowingUnfilteredImage(session);
+						e.Handled = true;
+					}
+					break;
+			}
+		}
 	}
 
 
     // Called to handle key up event.
 	internal void OnPreviewKeyUp(KeyEventArgs e)
 	{
+		// release the key showing the image without filters, no matter where the focus is or whether the event has been handled or not
+		if (e.Key == Key.D && this.isShowingUnfilteredImageByKey)
+		{
+			this.StopShowingUnfilteredImageByKey(this.DataContext as Session);
+			this.pressedKeys.Remove(e.Key);
+			e.Handled = true;
+			return;
+		}
+
 		// call base
 		if (e.Handled)
 		{
@@ -1800,6 +1847,11 @@ class SessionControl : UserControl<IAppSuiteApplication>
 					this.updateImageViewerScrollBarsAction.Schedule();
 					break;
 				}
+			case nameof(Session.IsActivated):
+				// the key is released in another tab
+				if (!session.IsActivated)
+					this.StopShowingUnfilteredImageByKey(session);
+				break;
 			case nameof(Session.HasRenderingError):
 			case nameof(Session.InsufficientMemoryForRenderedImage):
 				if (session.InsufficientMemoryForRenderedImage)
@@ -2037,7 +2089,13 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
 	{
 		var property = e.Property;
-		if (property == ASControls.MainWindow.ScreenProperty)
+		if (property == WindowBase.IsActiveProperty)
+		{
+			// releasing the key is not reported to an inactive window
+			if (this.attachedWindow?.IsActive != true)
+				this.StopShowingUnfilteredImageByKey(this.DataContext as Session);
+		}
+		else if (property == ASControls.MainWindow.ScreenProperty)
 			this.OnAttachedScreenChanged();
 		else if (property == HeightProperty || property == WidthProperty)
 		{
@@ -2820,6 +2878,17 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	public StatusBarState StatusBarState => this.GetValue(StatusBarStateProperty);
 
 
+	// Stop showing the image without filters by the key, which is kept being shown while the button is still being held.
+	void StopShowingUnfilteredImageByKey(Session? session)
+	{
+		if (!this.isShowingUnfilteredImageByKey)
+			return;
+		this.isShowingUnfilteredImageByKey = false;
+		if (session is not null)
+			this.UpdateShowingUnfilteredImage(session);
+	}
+
+
 	// Get the nearest existing directory of the given one as start location of file picker.
 	async Task<IStorageFolder?> TryGetStartLocationAsync(IStorageProvider storageProvider, string? directory)
 	{
@@ -2871,6 +2940,11 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			this.SetValue(CanShowProgressBarProperty, false);
 		}
 	}
+
+
+	// Update whether the image without filters is shown or not, which is while the button or the key is being held.
+	void UpdateShowingUnfilteredImage(Session session) =>
+		session.ShowUnfilteredImage = this.isShowingUnfilteredImageByButton || this.isShowingUnfilteredImageByKey;
 
 
 	// Update state of side panel.
