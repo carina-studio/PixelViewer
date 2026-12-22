@@ -75,8 +75,14 @@ namespace Carina.PixelViewer.ViewModels
 				if (this.IsDisposed)
 					return;
 				var window = this.GetValue(WindowProp);
-				if (window == null || !window.IsActive)
+				if (window is null || !window.IsVisible)
 					return;
+
+				// skip inactive window unless its color space is not resolved yet, the window may be deactivated before getting here, such as by laying out windows right after opening it
+				if (!window.IsActive && this.currentScreen is not null)
+					return;
+
+				// check whether the screen is changed or not
 				var screen = window.Screens.ScreenFromVisual(window);
 				if (screen == null || screen.Bounds == this.currentScreen?.Bounds)
 					return;
