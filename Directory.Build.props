@@ -2,8 +2,8 @@
     <PropertyGroup>
 
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <AppSuiteVersion>4.0.10.1217-dev</AppSuiteVersion>
-        <AvaloniaVersion>12.2.1</AvaloniaVersion>
+        <AppSuiteVersion>4.0.10.1221-dev</AppSuiteVersion>
+        <AvaloniaVersion>12.2.2</AvaloniaVersion>
         <AvaloniaXamlBehaviorsVersion>12.2.0</AvaloniaXamlBehaviorsVersion>
         <DotNetLibVersion>11.0.1</DotNetLibVersion>
         <Nullable>enable</Nullable>
