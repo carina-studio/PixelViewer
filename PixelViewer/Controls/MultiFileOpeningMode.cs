@@ -17,4 +17,8 @@ enum MultiFileOpeningMode
 	/// Open each file in a separate window.
 	/// </summary>
 	InSeparateWindows,
+	/// <summary>
+	/// Open each file in a separate window with Sync View.
+	/// </summary>
+	SyncView,
 }

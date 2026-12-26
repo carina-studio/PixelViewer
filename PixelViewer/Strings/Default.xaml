@@ -9,6 +9,7 @@
 	<sys:String x:Key="String/App.Shutdown">Exit</sys:String>
 
 	<!-- ApplicationOptionsDialog -->
+	<sys:String x:Key="String/ApplicationOptionsDialog.CloseAllPanelsWhenEnteringSyncView">Close All Panels when Entering Sync View</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.Colors">Colors</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ColorSpaceConversionTiming">Color Space Conversion Timing</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ColorSpaceDetails">Details of {0}</sys:String>
@@ -21,12 +22,14 @@
 	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultImageDimensionsEvaluationAspectRatio">Default Aspect Ratio for Evaluation</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultImageDimensionsEvaluationAspectRatio.Description">If &lt;Unspecified&gt; is selected, the aspect ratio will be evaluated based on the file name.</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultImageRendererFormatName">Default Format</sys:String>
+	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultSyncViewZoomMode">Default Zoom Mode of Sync View</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultYuvToBgraConverter">Default YUV to RGB Conversion</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EnableColorSpaceManagement">Enable Color Management</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageDimensionsAfterChangingRenderer">Evaluate after Changing Format</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageDimensionsAfterOpeningSourceFile">Evaluate after Opening File</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageRendererByFileName">Detect Image Format by File Name First</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.HideImageViewerScrollBarsAutomatically">Automatically Hide Image Viewer Scroll Bars</sys:String>
+	<sys:String x:Key="String/ApplicationOptionsDialog.HideStatusBarInSyncView">Hide Status Bar in Sync View</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ImageDimensionsEvaluation">Image Dimensions Evaluation</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ImageFilter">Image Filter</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ImageFormat">Image Format</sys:String>
@@ -44,6 +47,7 @@
 	<sys:String x:Key="String/ApplicationOptionsDialog.ShowSelectedRenderedImagePixelXyzColor">Show XYZ D50 Color of Selected Pixel</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.UnableToLoadColorSpaceFromFile">Unable to load color space from file.</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.UseDefaultImageRendererAfterOpeningSourceFile">Reset to Default Format after Opening File</sys:String>
+	<sys:String x:Key="String/ApplicationOptionsDialog.UseSmallToolbarsInSyncView">Use Small Toolbars in Sync View</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.UseSystemScreenColorSpace">Prefer Using System-Defined Screen Color Space</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.UseSystemScreenColorSpace.Description">Falls back to 'Screen color space' if the system-defined screen color space is unavailable.</sys:String>
 
@@ -227,6 +231,10 @@
 	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InCurrentWindow">In Current Window</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InSeparateWindows">In Separate Windows</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.TooManyFilesForSeparateWindows">Up to 4 files can be opened in separate windows.</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.SyncView">Open with Sync View</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.SyncView.Description">Compare the files side by side in windows which zoom and scroll together.</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.SyncView.FullScreen">Not available while the window is in full screen.</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.SyncView.TooManyFiles">Up to 4 files can be opened with Sync View.</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.Title">Open Multiple Files</sys:String>
 	
 	<!-- ScreenColorSpace -->
@@ -364,6 +372,12 @@
 	<sys:String x:Key="String/SessionControl.SourceInsets.Left">Left</sys:String>
 	<sys:String x:Key="String/SessionControl.SourceInsets.Right">Right</sys:String>
 	<sys:String x:Key="String/SessionControl.SourceInsets.Top">Top</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView">Sync View</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.BlinkComparison">Press and Hold to Show the Image of Another Window (F)</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.BlinkComparison.PreviousWindow">Press and Hold to Show the Image of the Previously Active Window (F)</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.ClosingPanelsNotice">All panels are closed when entering Sync View to leave more room for the images. You can change this in the application options.</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.Off">Off</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.ToolTip">Keep Zoom and Position of Images in Sync across Windows</sys:String>
 	<sys:String x:Key="String/SessionControl.Tools">Tools</sys:String>
 	<sys:String x:Key="String/SessionControl.TotalRenderedImagesMemoryUsage">Total Memory Usage of Rendered Images</sys:String>
 	<sys:String x:Key="String/SessionControl.UIResponseDuration">User Interface Response Time</sys:String>
@@ -373,6 +387,10 @@
 	<sys:String x:Key="String/SessionControl.ZoomIn">Zoom In (Ctrl+)</sys:String>
 	<sys:String x:Key="String/SessionControl.ZoomOut">Zoom Out (Ctrl-)</sys:String>
 	<sys:String x:Key="String/SessionControl.ZoomToOriginalImageSize">Zoom to 100% (Ctrl+1)</sys:String>
+
+	<!-- SyncViewZoomMode -->
+	<sys:String x:Key="String/SyncViewZoomMode.PixelSize">Sync Pixel Size</sys:String>
+	<sys:String x:Key="String/SyncViewZoomMode.VisualSize">Sync Visual Size</sys:String>
 
 	<!-- YuvToBgraConverter -->
 	<sys:String x:Key="String/YuvToBgraConverter.BT.2020">BT.2020/BT.2100 (UHDTV/HDR-TV)</sys:String>

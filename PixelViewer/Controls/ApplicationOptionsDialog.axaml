@@ -41,6 +41,14 @@
 						</Panel>
 					</ToggleButton>
 					
+					<!-- Sync View -->
+					<ToggleButton Name="syncViewPanelButton" asControls:ToolbarElement.Role="Button" ToolTip.ShowDelay="0" ToolTip.Tip="{asXaml:StringResource SessionControl.SyncView}">
+						<Panel>
+							<Image asControls:ToolbarElement.Role="Icon" IsVisible="{Binding !$parent[ToggleButton].IsChecked}" Source="{DynamicResource Image/Icon.SyncView}"/>
+							<Image asControls:ToolbarElement.Role="Icon" IsVisible="{Binding $parent[ToggleButton].IsChecked}" Source="{DynamicResource Image/Icon.SyncView.Light}"/>
+						</Panel>
+					</ToggleButton>
+
 					<!-- Image format -->
 					<ToggleButton Name="imageFormatPanelButton" asControls:ToolbarElement.Role="Button" ToolTip.ShowDelay="0" ToolTip.Tip="{asXaml:StringResource ApplicationOptionsDialog.ImageFormat}">
 						<Panel>
@@ -158,6 +166,44 @@
 									</asControls:DialogItem>
 								</StackPanel>
 							
+							</StackPanel>
+						</Border>
+					</StackPanel>
+					<Separator asControls:DialogElement.SeparatorType="Large"/>
+
+					<!-- Sync View -->
+					<StackPanel Name="syncViewPanel">
+						<TextBlock Text="{asXaml:StringResource SessionControl.SyncView}" asControls:TextElement.Role="DialogItemsGroupHeader"/>
+						<Border Classes="Dialog_ItemsGroup_Container">
+							<StackPanel>
+
+								<!-- Default zoom mode of Sync View -->
+								<asControls:DialogItem>
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.DefaultSyncViewZoomMode}" asControls:TextElement.Role="Label"/>
+									<asControls:EnumComboBox EnumType="{x:Type appViewModels:SyncViewZoomMode}" asControls:DialogElement.IsDialogItemInput="True" SelectedItem="{Binding DefaultSyncViewZoomMode, Mode=TwoWay}"/>
+								</asControls:DialogItem>
+								<Separator asControls:DialogElement.SeparatorType="Item"/>
+
+								<!-- Close all panels when entering Sync View -->
+								<asControls:DialogItem ItemSize="Small">
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.CloseAllPanelsWhenEnteringSyncView}" asControls:TextElement.Role="Label"/>
+									<ToggleSwitch IsChecked="{Binding CloseAllPanelsWhenEnteringSyncView, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
+								</asControls:DialogItem>
+								<Separator asControls:DialogElement.SeparatorType="Item"/>
+
+								<!-- Hide status bar in Sync View -->
+								<asControls:DialogItem ItemSize="Small">
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.HideStatusBarInSyncView}" asControls:TextElement.Role="Label"/>
+									<ToggleSwitch IsChecked="{Binding HideStatusBarInSyncView, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
+								</asControls:DialogItem>
+								<Separator asControls:DialogElement.SeparatorType="Item"/>
+
+								<!-- Use small toolbars in Sync View -->
+								<asControls:DialogItem ItemSize="Small">
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.UseSmallToolbarsInSyncView}" asControls:TextElement.Role="Label"/>
+									<ToggleSwitch IsChecked="{Binding UseSmallToolbarsInSyncView, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
+								</asControls:DialogItem>
+
 							</StackPanel>
 						</Border>
 					</StackPanel>

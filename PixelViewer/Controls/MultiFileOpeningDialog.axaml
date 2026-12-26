@@ -55,6 +55,25 @@
 					<TextBlock asControls:TextElement.Role="DescriptionBelowLabel" Text="{asXaml:StringResource MultiFileOpeningDialog.FrameSequence.Description}"/>
 				</StackPanel>
 			</RadioButton>
+			<Separator asControls:DialogElement.SeparatorType="Small"/>
+
+			<!-- Sync View -->
+			<RadioButton Name="syncViewRadioButton" Classes="MultiFileOpeningDialog_ModeButton" GroupName="Mode" IsEnabled="{Binding #dialog.CanOpenWithSyncView}" Theme="{StaticResource {x:Type ToggleButton}}">
+				<StackPanel>
+					<TextBlock Classes="MultiFileOpeningDialog_ModeButton_Label" Text="{asXaml:StringResource MultiFileOpeningDialog.SyncView}"/>
+					<TextBlock asControls:TextElement.Role="DescriptionBelowLabel" Text="{asXaml:StringResource MultiFileOpeningDialog.SyncView.Description}"/>
+					<TextBlock asControls:TextElement.Role="WarningDescriptionBelowLabel" IsVisible="{Binding !#dialog.CanOpenInSeparateWindows}" Text="{asXaml:StringResource MultiFileOpeningDialog.SyncView.TooManyFiles}"/>
+					<TextBlock asControls:TextElement.Role="WarningDescriptionBelowLabel" IsVisible="{asXaml:AndBindings {Binding #dialog.CanOpenInSeparateWindows}, {Binding #dialog.IsOwnerFullScreen}}" Text="{asXaml:StringResource MultiFileOpeningDialog.SyncView.FullScreen}"/>
+					<StackPanel Classes="MultiFileOpeningDialog_SubChoices" IsVisible="{Binding #syncViewRadioButton.IsChecked}">
+						<StackPanel.Resources>
+							<StaticResource x:Key="RadioButtonMinHeight" ResourceKey="Double/MultiFileOpeningDialog.SubChoice.Height"/>
+						</StackPanel.Resources>
+						<RadioButton Name="horizontalSyncViewLayoutRadioButton" Content="{asXaml:StringResource MainWindow.LayoutMainWindows.Horizontal}" GroupName="SyncViewLayout"/>
+						<RadioButton Name="verticalSyncViewLayoutRadioButton" Content="{asXaml:StringResource MainWindow.LayoutMainWindows.Vertical}" GroupName="SyncViewLayout"/>
+						<RadioButton Name="tileSyncViewLayoutRadioButton" Content="{asXaml:StringResource MainWindow.LayoutMainWindows.Tile}" GroupName="SyncViewLayout"/>
+					</StackPanel>
+				</StackPanel>
+			</RadioButton>
 		</StackPanel>
 
 	</DockPanel>

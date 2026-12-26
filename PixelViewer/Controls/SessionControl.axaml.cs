@@ -50,7 +50,7 @@ namespace Carina.PixelViewer.Controls;
 /// <summary>
 /// <see cref="Control"/>(View) of <see cref="Session"/>.
 /// </summary>
-class SessionControl : UserControl<IAppSuiteApplication>
+partial class SessionControl : UserControl<IAppSuiteApplication>
 {
 	/// <summary>
 	/// Maximum value of RGB gain.
@@ -165,6 +165,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	readonly Control renderingParamsPanel;
 	readonly ScrollViewer renderingParamsPanelScrollViewer;
 	readonly ScheduledAction showProgressBarAction;
+	readonly ToggleButton showUnfilteredImageButton;
 	readonly ColumnDefinition sidePanelColumn;
 	readonly ScheduledAction stopUsingSmallRenderedImageAction;
 	Vector? targetImageViewportCenter;
@@ -263,6 +264,47 @@ class SessionControl : UserControl<IAppSuiteApplication>
 				};
 			});
 		}
+		void SetupPressAndHoldButton(string name, Action<Session, bool> setPressed)
+		{
+			this.Get<ToggleButton>(name).Also(it =>
+			{
+				// press only while the button is being pressed
+				it.AddHandler(PointerPressedEvent, (_, e) =>
+				{
+					if (e.GetCurrentPoint(it).Properties.IsLeftButtonPressed && this.DataContext is Session session)
+						setPressed(session, true);
+				}, RoutingStrategies.Tunnel);
+
+				// release after the toggling by clicking, or when the pointer is released elsewhere
+				it.AddHandler(PointerReleasedEvent, (_, _) => Release(), RoutingStrategies.Bubble, true);
+				it.PointerCaptureLost += (_, _) => Release();
+
+				// press only while Enter or Space is being pressed, instead of toggling the button
+				it.AddHandler(KeyDownEvent, (_, e) =>
+				{
+					if (e.Key is not (Key.Enter or Key.Space))
+						return;
+					e.Handled = true;
+					if (this.DataContext is Session session)
+						setPressed(session, true);
+				}, RoutingStrategies.Tunnel);
+				it.AddHandler(KeyUpEvent, (_, e) =>
+				{
+					if (e.Key is not (Key.Enter or Key.Space))
+						return;
+					e.Handled = true;
+					Release();
+				}, RoutingStrategies.Tunnel);
+				it.LostFocus += (_, _) => Release();
+
+				// release
+				void Release()
+				{
+					if (this.DataContext is Session session)
+						setPressed(session, false);
+				}
+			});
+		}
 		void SetupSidePanelExpander(string name, SettingKey<bool> isExpandedKey)
 		{
 			this.Get<Expander>(name).Also(it =>
@@ -272,6 +314,18 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			});
 		}
 		SetupFilterParamsSlider("blueColorAdjustment", ColorAdjustmentGroup);
+		this.blinkComparisonButton = this.Get<ToggleButton>(nameof(blinkComparisonButton));
+		SetupPressAndHoldButton(nameof(blinkComparisonButton), (_, isPressed) =>
+		{
+			// update state
+			this.isBlinkComparingByButton = isPressed;
+			this.UpdateBlinkComparison();
+
+			// clicking the button has toggled it, which has to be checked only while the image of another window is shown
+			this.blinkComparisonButton.SetCurrentValue(ToggleButton.IsCheckedProperty, this.BlinkComparisonSource is not null);
+		});
+		this.blinkComparisonImage = this.Get<Image>(nameof(blinkComparisonImage));
+		this.blinkComparisonImageContainer = this.Get<Control>(nameof(blinkComparisonImageContainer));
 		this.bottomPanelContainer = this.Get<Panel>(nameof(bottomPanelContainer));
 		this.bottomPanelGridRow = this.Get<Grid>("workingAreaGrid").RowDefinitions[Grid.GetRow(this.bottomPanelContainer)];
 		SetupFilterParamsSlider("brightnessAdjustment", BrightnessAdjustmentGroup);
@@ -354,6 +408,13 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			}, skipOnNextDuringSubscription: true);
 			it.AddHandler(PointerPressedEvent, (_, _) => this.pendingImageViewportCenter = null, RoutingStrategies.Tunnel, true);
 		});
+		this.syncViewButton = this.Get<ToggleButton>(nameof(syncViewButton));
+		this.syncViewMenu = ((ContextMenu)this.Resources[nameof(syncViewMenu)].AsNonNull()).Also(it =>
+		{
+			it.Closed += (_, _) => this.SynchronizationContext.Post(() => this.syncViewButton.IsChecked = false);
+			it.Opened += (_, _) => this.SynchronizationContext.Post(() => this.syncViewButton.IsChecked = true);
+		});
+		this.SetupSyncView();
 		this.imageViewerGrid = this.Get<Control>(nameof(imageViewerGrid)).Also(it =>
 		{
 			it.GetObservable(BoundsProperty).Subscribe(new Observer<Rect>(_ =>
@@ -388,56 +449,16 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		SetupSidePanelExpander("plane3ParamsExpander", IsPlane3ParamsExpandedKey);
 		SetupFilterParamsSlider("redColorAdjustment", ColorAdjustmentGroup);
 		SetupFilterParamsSlider("saturationAdjustment", ColorAdjustmentGroup);
-		this.Get<ToggleButton>("showUnfilteredImageButton").Also(it =>
+		this.showUnfilteredImageButton = this.Get<ToggleButton>(nameof(showUnfilteredImageButton));
+		SetupPressAndHoldButton(nameof(showUnfilteredImageButton), (session, isPressed) =>
 		{
-			// show the image without filters only while the button is being pressed
-			it.AddHandler(PointerPressedEvent, (_, e) =>
-			{
-				if (e.GetCurrentPoint(it).Properties.IsLeftButtonPressed && this.DataContext is Session session)
-				{
-					this.isShowingUnfilteredImageByButton = true;
-					this.UpdateShowingUnfilteredImage(session);
-				}
-			}, RoutingStrategies.Tunnel);
+			// update state
+			this.isShowingUnfilteredImageByButton = isPressed;
+			this.UpdateShowingUnfilteredImage(session);
 
-			// stop showing the image without filters after the toggling by clicking, or when the pointer is released elsewhere
-			it.AddHandler(PointerReleasedEvent, (_, _) => StopShowingUnfilteredImage(), RoutingStrategies.Bubble, true);
-			it.PointerCaptureLost += (_, _) => StopShowingUnfilteredImage();
-
-			// show the image without filters only while Enter or Space is being pressed, instead of toggling the button
-			it.AddHandler(KeyDownEvent, (_, e) =>
-			{
-				if (e.Key is not (Key.Enter or Key.Space))
-					return;
-				e.Handled = true;
-				if (this.DataContext is Session session)
-				{
-					this.isShowingUnfilteredImageByButton = true;
-					this.UpdateShowingUnfilteredImage(session);
-				}
-			}, RoutingStrategies.Tunnel);
-			it.AddHandler(KeyUpEvent, (_, e) =>
-			{
-				if (e.Key is not (Key.Enter or Key.Space))
-					return;
-				e.Handled = true;
-				StopShowingUnfilteredImage();
-			}, RoutingStrategies.Tunnel);
-			it.LostFocus += (_, _) => StopShowingUnfilteredImage();
-
-			// stop showing the image without filters
-			void StopShowingUnfilteredImage()
-			{
-				// update state
-				if (this.DataContext is not Session session)
-					return;
-				this.isShowingUnfilteredImageByButton = false;
-				this.UpdateShowingUnfilteredImage(session);
-
-				// keep the button checked while the key is still being held, clicking the button has unchecked it
-				if (session.ShowUnfilteredImage)
-					it.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-			}
+			// keep the button checked while the key is still being held, clicking the button has unchecked it
+			if (session.ShowUnfilteredImage)
+				this.showUnfilteredImageButton.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
 		});
 		var workingAreaColumnDefs = this.Get<Grid>("workingAreaGrid").ColumnDefinitions;
 		this.histogramsPanelColumn = workingAreaColumnDefs[1].Also(column =>
@@ -658,7 +679,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		});
 		this.updateSelectedImageDisplayPixelBoundsAction = new(() =>
 		{
-			if (this.DataContext is not Session session || !this.GetValue(IsPointerOverImageProperty) || session.IsZooming || !session.HasSelectedRenderedImagePixel)
+			if (this.DataContext is not Session session || (!this.GetValue(IsPointerOverImageProperty) && !this.IsSelectedPixelSynced) || session.IsZooming || !session.HasSelectedRenderedImagePixel)
 			{
 				this.SetValue(SelectedImageDisplayPixelBoundsProperty, default);
 				return;
@@ -1033,6 +1054,9 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		this.attachedWindow = this.FindLogicalAncestorOfType<Avalonia.Controls.Window>()?.Also(it =>
 			it.PropertyChanged += this.OnWindowPropertyChanged);
 		this.OnAttachedScreenChanged();
+
+		// attach to coordinator of Sync View
+		this.AttachToSyncViewManager();
 	}
 	
 	
@@ -1051,6 +1075,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		this.UpdateCanShowProgressBar();
 
 		// setup panels
+		this.AttachToSessionForSyncView(session);
 		this.UpdateBottomPanelState();
 		this.UpdateSidePanelState(session);
 		if (session.IsHistogramsVisible)
@@ -1124,6 +1149,9 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		});
 		this.OnAttachedScreenChanged();
 
+		// detach from coordinator of Sync View
+		this.DetachFromSyncViewManager();
+
 		// call base
 		base.OnDetachedFromLogicalTree(e);
 	}
@@ -1143,6 +1171,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	    // detach
 	    session.ImageSavingCompleted -= this.OnImageSavingCompleted;
 	    session.PropertyChanged -= this.OnSessionPropertyChanged;
+	    this.DetachFromSessionForSyncView(session);
 	    this.pendingImageViewportCenter = null;
 	    this.canOpenSourceFile.Unbind();
 	    this.canSaveAsNewProfile.Unbind();
@@ -1347,6 +1376,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		this.SetValue(PointerPositionOnImageControlProperty, new Point(-1, -1));
 		(this.DataContext as Session)?.SelectRenderedImagePixel(-1, -1);
 		this.updateSelectedImageDisplayPixelBoundsAction.Execute();
+		this.UpdateSyncedPixel();
 	}
 
 
@@ -1419,6 +1449,13 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	// Called when magnify gesture on touchpad detected.
 	void OnImagePointerTouchPadGestureMagnify(object? sender, PointerDeltaEventArgs e)
 	{
+		// only the leader can be zoomed in Sync View, the gesture is received without activating the window
+		if (this.IsFollowingSyncedState(out _, out _))
+		{
+			e.Handled = true;
+			return;
+		}
+
 		// check state
 		if (this.DataContext is not Session session || session.RenderedImage is null)
 			return;
@@ -1691,6 +1728,15 @@ class SessionControl : UserControl<IAppSuiteApplication>
 						e.Handled = true;
 					}
 					break;
+				case Key.F:
+					// show the image of another window in Sync View while the key is being held, which repeats this event
+					if (!isFocusedOnEditor && this.IsSyncViewEnabled)
+					{
+						this.isBlinkComparingByKey = true;
+						this.UpdateBlinkComparison();
+						e.Handled = true;
+					}
+					break;
 			}
 		}
 	}
@@ -1703,6 +1749,16 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		if (e.Key == Key.D && this.isShowingUnfilteredImageByKey)
 		{
 			this.StopShowingUnfilteredImageByKey(this.DataContext as Session);
+			this.pressedKeys.Remove(e.Key);
+			e.Handled = true;
+			return;
+		}
+
+		// release the key showing the image of another window
+		if (e.Key == Key.F && this.isBlinkComparingByKey)
+		{
+			this.isBlinkComparingByKey = false;
+			this.UpdateBlinkComparison();
 			this.pressedKeys.Remove(e.Key);
 			e.Handled = true;
 			return;
@@ -1768,8 +1824,18 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	// Called when changing mouse wheel.
 	void OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
 	{
+		// check state
 		if (!this.imageScrollViewer.IsPointerOver)
 			return;
+
+		// only the leader can be scrolled and zoomed in Sync View, the wheel is received without activating the window
+		if (this.IsFollowingSyncedState(out _, out _))
+		{
+			e.Handled = true;
+			return;
+		}
+
+		// drop the pivot and zoom if needed, scrolling is left to the scroll viewer
 		this.pendingImageViewportCenter = null;
 		if (this.targetImageViewportPivot.HasValue)
 		{
@@ -2019,6 +2085,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 	{
 		if (e.Key == SettingKeys.HideImageViewerScrollBarsAutomatically)
 			this.SetValue(HideImageViewerScrollBarsAutomaticallyProperty, (bool)e.Value);
+		else if (e.Key == SettingKeys.HideStatusBarInSyncView)
+			this.UpdateLayoutForSyncView();
 		else if (e.Key == SettingKeys.SelectedRenderedImagePixelArgbColorFormat)
 			this.updateSelectedImageDisplayPixelArgbStringAction.Schedule();
 		else if (e.Key == SettingKeys.ShowProcessInfo)
@@ -2029,6 +2097,8 @@ class SessionControl : UserControl<IAppSuiteApplication>
 			this.SetValue(ShowSelectedRenderedImagePixelLabColorProperty, (bool)e.Value);
 		else if (e.Key == SettingKeys.ShowSelectedRenderedImagePixelXyzColor)
 			this.SetValue(ShowSelectedRenderedImagePixelXyzColorProperty, (bool)e.Value);
+		else if (e.Key == SettingKeys.UseSmallToolbarsInSyncView)
+			this.UpdateLayoutForSyncView();
 	}
 
 
@@ -2234,7 +2304,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		}
 
 		// view independently in separate windows: one window per file
-		if (mode == MultiFileOpeningMode.InSeparateWindows)
+		if (mode is MultiFileOpeningMode.InSeparateWindows or MultiFileOpeningMode.SyncView)
 		{
 			// check number of files, which has been checked by the dialog
 			if (fileNames.Count > MultiFileOpeningDialog.MaxFileCountInSeparateWindows)
@@ -2247,6 +2317,10 @@ class SessionControl : UserControl<IAppSuiteApplication>
 
 			// open files
 			await this.OpenFilesInWindowsAsync(fileNames, windowsProfile);
+
+			// turn Sync View on and lay out the windows
+			if (mode == MultiFileOpeningMode.SyncView)
+				await this.LayoutMainWindowsWithSyncViewAsync(modeDialog.SyncViewLayout);
 			return;
 		}
 
@@ -2645,6 +2719,7 @@ class SessionControl : UserControl<IAppSuiteApplication>
 		else
 			session.SelectRenderedImagePixel(-1, -1);
 		this.updateSelectedImageDisplayPixelBoundsAction.Execute();
+		this.UpdateSyncedPixel();
 	}
 
 

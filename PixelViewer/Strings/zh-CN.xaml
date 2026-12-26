@@ -9,6 +9,7 @@
 	<sys:String x:Key="String/App.Shutdown">结束</sys:String>
 	
 	<!-- ApplicationOptionsDialog -->
+	<sys:String x:Key="String/ApplicationOptionsDialog.CloseAllPanelsWhenEnteringSyncView">进入同步查看时关闭所有面板</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.Colors">色彩</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ColorSpaceConversionTiming">色彩空间转换时机</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ColorSpaceDetails">{0} 的详细信息</sys:String>
@@ -21,12 +22,14 @@
 	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultImageDimensionsEvaluationAspectRatio">默认评估之长宽比例</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultImageDimensionsEvaluationAspectRatio.Description">若选择&lt;不指定&gt;，将尝试使用文件名称评估尺寸。</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultImageRendererFormatName">默认格式</sys:String>
+	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultSyncViewZoomMode">默认同步查看缩放方式</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.DefaultYuvToBgraConverter">默认 YUV 至 RGB 转换</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EnableColorSpaceManagement">启用色彩管理</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageDimensionsAfterChangingRenderer">变更格式后评估</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageDimensionsAfterOpeningSourceFile">打开文件后评估</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageRendererByFileName">优先尝试从文件名称判断图像格式</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.HideImageViewerScrollBarsAutomatically">自动隐藏图像查看区的滚动条</sys:String>
+	<sys:String x:Key="String/ApplicationOptionsDialog.HideStatusBarInSyncView">同步查看时隐藏状态栏</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ImageDimensionsEvaluation">图像尺寸评估</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ImageFilter">图像滤镜</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ImageFormat">图像格式</sys:String>
@@ -44,6 +47,7 @@
 	<sys:String x:Key="String/ApplicationOptionsDialog.ShowSelectedRenderedImagePixelXyzColor">显示选取像素的 XYZ D50 色彩</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.UnableToLoadColorSpaceFromFile">无法从文件加载色彩空间。</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.UseDefaultImageRendererAfterOpeningSourceFile">打开文件后重置至默认格式</sys:String>
+	<sys:String x:Key="String/ApplicationOptionsDialog.UseSmallToolbarsInSyncView">同步查看时使用小型工具栏</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.UseSystemScreenColorSpace">优先使用系统定义的屏幕色彩空间</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.UseSystemScreenColorSpace.Description">若无法获取系统定义的屏幕色彩空间，将改为使用 “屏幕色彩空间”。</sys:String>
 
@@ -187,6 +191,10 @@
 	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InCurrentWindow">在当前窗口中</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.InSeparateWindows">在不同窗口中</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.OpenSeparately.TooManyFilesForSeparateWindows">最多只能在不同窗口中打开 4 个文件。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.SyncView">以同步查看打开</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.SyncView.Description">在同步缩放和滚动的窗口中并排比较文件。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.SyncView.FullScreen">全屏窗口时无法使用。</sys:String>
+	<sys:String x:Key="String/MultiFileOpeningDialog.SyncView.TooManyFiles">最多只能以同步查看打开 4 个文件。</sys:String>
 	<sys:String x:Key="String/MultiFileOpeningDialog.Title">打开多个文件</sys:String>
 
 	<!-- Product -->
@@ -321,6 +329,12 @@
 	<sys:String x:Key="String/SessionControl.SourceInsets.Left">左</sys:String>
 	<sys:String x:Key="String/SessionControl.SourceInsets.Right">右</sys:String>
 	<sys:String x:Key="String/SessionControl.SourceInsets.Top">上</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView">同步查看</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.BlinkComparison">按住以显示另一个窗口的图像 (F)</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.BlinkComparison.PreviousWindow">按住以显示上一个窗口的图像 (F)</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.ClosingPanelsNotice">进入同步查看时会关闭所有面板，以留出更多空间显示图像。您可以在应用程序选项中更改此设置。</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.Off">关闭</sys:String>
+	<sys:String x:Key="String/SessionControl.SyncView.ToolTip">在窗口间同步图像的缩放与位置</sys:String>
 	<sys:String x:Key="String/SessionControl.Tools">工具</sys:String>
 	<sys:String x:Key="String/SessionControl.TotalRenderedImagesMemoryUsage">图像绘制内存使用总量</sys:String>
 	<sys:String x:Key="String/SessionControl.UIResponseDuration">用户界面响应时间</sys:String>
@@ -330,6 +344,10 @@
 	<sys:String x:Key="String/SessionControl.ZoomIn">放大 (Ctrl+)</sys:String>
 	<sys:String x:Key="String/SessionControl.ZoomOut">缩小 (Ctrl-)</sys:String>
 	<sys:String x:Key="String/SessionControl.ZoomToOriginalImageSize">缩放至 100% (Ctrl+1)</sys:String>
+
+	<!-- SyncViewZoomMode -->
+	<sys:String x:Key="String/SyncViewZoomMode.PixelSize">同步像素大小</sys:String>
+	<sys:String x:Key="String/SyncViewZoomMode.VisualSize">同步显示大小</sys:String>
 
 	<!-- YuvToBgraConverter -->
 	<sys:String x:Key="String/YuvToBgraConverter.BT.656">BT.656 (SDTV，NTSC 标准)</sys:String>

@@ -1,4 +1,5 @@
 ﻿using Carina.PixelViewer.Media;
+using Carina.PixelViewer.ViewModels;
 using CarinaStudio.Configuration;
 using System;
 
@@ -14,6 +15,10 @@ static class SettingKeys
 	/// </summary>
 	[Obsolete]
 	public static readonly SettingKey<bool> AutoSelectLanguage = new(nameof(AutoSelectLanguage), true);
+	/// <summary>
+	/// Close all panels of the active session of every main window when entering Sync View.
+	/// </summary>
+	public static readonly SettingKey<bool> CloseAllPanelsWhenEnteringSyncView = new(nameof(CloseAllPanelsWhenEnteringSyncView), true);
 	/// <summary>
 	/// Timing to perform color space conversion.
 	/// </summary>
@@ -48,6 +53,10 @@ static class SettingKeys
 	/// </summary>
 	public static readonly SettingKey<string> DefaultImageRendererFormatName = new(nameof(DefaultImageRendererFormatName), "L8");
 	/// <summary>
+	/// Default mode of matching the zoom of images, which is used each time Sync View is turned on.
+	/// </summary>
+	public static readonly SettingKey<SyncViewZoomMode> DefaultSyncViewZoomMode = new(nameof(DefaultSyncViewZoomMode), SyncViewZoomMode.VisualSize);
+	/// <summary>
 	/// Default YUV to RGB conversion.
 	/// </summary>
 	public static readonly SettingKey<string> DefaultYuvToBgraConversion = new(nameof(DefaultYuvToBgraConversion), YuvToBgraConverter.Default.Name);
@@ -71,6 +80,10 @@ static class SettingKeys
 	/// Hide scroll bars of image viewer automatically.
 	/// </summary>
 	public static readonly SettingKey<bool> HideImageViewerScrollBarsAutomatically = new(nameof(HideImageViewerScrollBarsAutomatically), true);
+	/// <summary>
+	/// Hide the status bar of the sessions of main windows in Sync View.
+	/// </summary>
+	public static readonly SettingKey<bool> HideStatusBarInSyncView = new(nameof(HideStatusBarInSyncView), true);
 	/// <summary>
 	/// Maximum memory usage for image rendering.
 	/// </summary>
@@ -123,6 +136,10 @@ static class SettingKeys
 	/// Change to default image renderer after opening file.
 	/// </summary>
 	public static readonly SettingKey<bool> UseDefaultImageRendererAfterOpeningSourceFile = new(nameof(UseDefaultImageRendererAfterOpeningSourceFile), false);
+	/// <summary>
+	/// Use small toolbars in the sessions of main windows in Sync View.
+	/// </summary>
+	public static readonly SettingKey<bool> UseSmallToolbarsInSyncView = new(nameof(UseSmallToolbarsInSyncView), true);
 	/// <summary>
 	/// Use screen color space defined by system.
 	/// </summary>

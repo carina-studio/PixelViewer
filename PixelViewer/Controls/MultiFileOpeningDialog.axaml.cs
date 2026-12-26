@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 using InputDialog = CarinaStudio.AppSuite.Controls.InputDialog;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -10,7 +11,7 @@ namespace Carina.PixelViewer.Controls;
 /// <summary>
 /// Dialog to select how to open multiple files.
 /// </summary>
-class MultiFileOpeningDialog : InputDialog
+partial class MultiFileOpeningDialog : InputDialog
 {
 	/// <summary>
 	/// Maximum number of files which can be opened in separate windows.
@@ -68,10 +69,28 @@ class MultiFileOpeningDialog : InputDialog
 		}
 		else if (this.frameSequenceRadioButton.IsChecked == true)
 			mode = MultiFileOpeningMode.FrameSequence;
+		else
+			this.SelectSyncViewMode(ref mode);
 
 		// complete
 		return Task.FromResult((object?)mode);
 	}
+
+
+	// Called when number of files changed, to update the state of Sync View.
+	partial void OnFileCountChangedForSyncView();
+
+
+	/// <inheritdoc/>
+	protected override void OnOpened(EventArgs e)
+	{
+		base.OnOpened(e);
+		this.OnOpenedForSyncView();
+	}
+
+
+	// Called when the dialog has been opened, to update the state of Sync View by the owner window and select its layout.
+	partial void OnOpenedForSyncView();
 
 
 	/// <inheritdoc/>
@@ -81,6 +100,11 @@ class MultiFileOpeningDialog : InputDialog
 		if (change.Property == FileCountProperty)
 		{
 			this.SetValue(CanOpenInSeparateWindowsProperty, this.FileCount <= MaxFileCountInSeparateWindows);
+			this.OnFileCountChangedForSyncView();
 		}
 	}
+
+
+	// Select the mode of Sync View if it is checked.
+	partial void SelectSyncViewMode(ref MultiFileOpeningMode? mode);
 }

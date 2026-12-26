@@ -2239,6 +2239,17 @@ class Session : ViewModel<IAppSuiteApplication>
 	public ICommand ClearSourceCommand { get; }
 
 
+	/// <summary>
+	/// Close all panels to leave more room for the image.
+	/// </summary>
+	public void CloseAllPanels()
+	{
+		this.IsFilterPanelVisible = false;
+		this.IsHistogramsVisible = false;
+		this.IsRenderingParametersPanelVisible = false;
+	}
+
+
 	// Close current source.
 	void CloseSource(bool disposing)
 	{

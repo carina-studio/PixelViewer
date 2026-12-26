@@ -167,6 +167,7 @@
 		<SolidColorBrush x:Key="Brush/SessionControl.ProfileTypeLabel.Background.FileFormat" Color="{DynamicResource Color/SessionControl.ProfileTypeLabel.Background.FileFormat}"/>
 		<SolidColorBrush x:Key="Brush/SessionControl.StatusBar.Background.Error" Color="{DynamicResource Color/SessionControl.StatusBar.Background.Error}"/>
 		<SolidColorBrush x:Key="Brush/SessionControl.StatusBar.Background.Inactive" Color="{DynamicResource Color/SessionControl.StatusBar.Background.Inactive}"/>
+		<SolidColorBrush x:Key="Brush/SessionControl.SyncView.BlinkComparisonSource.Border" Color="{DynamicResource Color/Accent}"/>
 		<Color x:Key="Color/SessionControl.StatusBar.Background.Error">#ff3232</Color>
 		<CornerRadius x:Key="CornerRadius/SessionControl.ImageFormatCategoryLabel">6</CornerRadius>
 		<sys:Double x:Key="Double/SessionControl.FilterParamsSlider.SmallChangeButton.Width">20</sys:Double>
@@ -217,6 +218,7 @@
 		<Thickness x:Key="Thickness/SessionControl.SidePanel.ProfilePanel.Padding">13,10,18,10</Thickness>
 		<Thickness x:Key="Thickness/SessionControl.SidePanel.SwitchItem.Padding">0,4,0,4</Thickness>
 		<Thickness x:Key="Thickness/SessionControl.SidePanel.Unit.Margin">0,0,8,0</Thickness>
+		<Thickness x:Key="Thickness/SessionControl.SyncView.BlinkComparisonSource.Border">3</Thickness>
 		
 	</Styles.Resources>
 
@@ -447,6 +449,24 @@
 		<Setter Property="HorizontalAlignment" Value="Stretch"/>
 		<Setter Property="HorizontalContentAlignment" Value="Center"/>
 		<Setter Property="Margin" Value="{DynamicResource Thickness/SessionControl.SidePanel.Button.Margin}"/>
+	</Style>
+	<Style Selector="ToggleButton.SessionControl_SyncViewButton.SyncViewEnabled /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundChecked}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource ToggleButtonBorderBrushChecked}"/>
+	</Style>
+	<Style Selector="ToggleButton.SessionControl_SyncViewButton.SyncViewEnabled:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundCheckedPointerOver}"/>
+	</Style>
+	<Style Selector="ToggleButton.SessionControl_SyncViewButton.SyncViewEnabled:pressed /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource ToggleButtonBackgroundCheckedPressed}"/>
+	</Style>
+	<Style Selector=":is(Window)[IsActive=False] ToggleButton.SessionControl_SyncViewButton.SyncViewEnabled /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource Brush/ToggleButton.Background.Checked.WindowInactive}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush/ToggleButton.Border.Checked.WindowInactive}"/>
+	</Style>
+	<Style Selector=":is(Window)[IsActive=False] ToggleButton.SessionControl_SyncViewButton.SyncViewEnabled:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource Brush/ToggleButton.Background.Checked.PointerOver.WindowInactive}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource Brush/ToggleButton.Border.Checked.PointerOver.WindowInactive}"/>
 	</Style>
 	
 </Styles>

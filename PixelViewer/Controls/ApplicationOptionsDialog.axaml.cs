@@ -43,6 +43,8 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
     readonly Panel othersPanel;
     readonly ToggleButton othersPanelButton;
     readonly ComboBox screenColorSpaceComboBox;
+    readonly Panel syncViewPanel;
+    readonly ToggleButton syncViewPanelButton;
     // ReSharper disable once PrivateFieldCanBeConvertedToLocalVariable
     readonly Panel userInterfacePanel;
     readonly ToggleButton userInterfacePanelButton;
@@ -101,6 +103,11 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
             it.Click += (_, _) => this.contentScrollViewer.SmoothScrollIntoView(this.othersPanel);
         });
         this.screenColorSpaceComboBox = this.Get<ComboBox>(nameof(screenColorSpaceComboBox));
+        this.syncViewPanel = this.Get<Panel>(nameof(syncViewPanel));
+        this.syncViewPanelButton = this.Get<ToggleButton>(nameof(syncViewPanelButton)).Also(it =>
+        {
+            it.Click += (_, _) => this.contentScrollViewer.SmoothScrollIntoView(this.syncViewPanel);
+        });
         this.userInterfacePanel = this.Get<Panel>(nameof(userInterfacePanel));
         this.userInterfacePanelButton = this.Get<ToggleButton>(nameof(userInterfacePanelButton)).Also(it =>
         {
@@ -333,11 +340,14 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
             button = this.imageDimensionsEvaluationPanelButton;
         else if (this.imageFormatPanel.Bounds.Y < viewportCenter)
             button = this.imageFormatPanelButton;
+        else if (this.syncViewPanel.Bounds.Y < viewportCenter)
+            button = this.syncViewPanelButton;
         else
             button = this.userInterfacePanelButton;
 
         // select button
         this.userInterfacePanelButton.IsChecked = (this.userInterfacePanelButton == button);
+        this.syncViewPanelButton.IsChecked = (this.syncViewPanelButton == button);
         this.imageFormatPanelButton.IsChecked = (this.imageFormatPanelButton == button);
         this.imageDimensionsEvaluationPanelButton.IsChecked = (this.imageDimensionsEvaluationPanelButton == button);
         this.colorsPanelButton.IsChecked = (this.colorsPanelButton == button);
@@ -390,6 +400,7 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
         {
             ApplicationOptionsDialogSection.ColorSpaceManagement => this.Get<Control>("enableColorSpaceManagementItem"),
             ApplicationOptionsDialogSection.MaxRenderedImagesMemoryUsage => this.Get<Control>("maxRenderedImagesMemoryUsageItem"),
+            ApplicationOptionsDialogSection.SyncView => this.syncViewPanel,
             _ => null,
         };
         if (item is null)
@@ -463,4 +474,8 @@ enum ApplicationOptionsDialogSection
     /// Maximum memory usage for rendering images.
     /// </summary>
     MaxRenderedImagesMemoryUsage,
+    /// <summary>
+    /// Sync View.
+    /// </summary>
+    SyncView,
 }

@@ -15,8 +15,9 @@
 + Added support for color pre-correction of RGB and ARGB formats.
 + Added warmth and tint adjustments.
 + Added auto brightness adjustment.
-+ Added support for temporarily showing the image without filters.
++ Added support for temporarily showing the image without filters by holding the button or `D` key.
 + Added `ProPhoto RGB` color space.
++ Added Sync View to keep zoom and position of images in sync across windows.
 + Added support for duplicating a tab, and for moving or duplicating a tab to another window.
 + Added support for closing other tabs, tabs to the right or all tabs at once.
 + Added support for opening multiple files in separate windows.

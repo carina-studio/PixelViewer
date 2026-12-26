@@ -156,6 +156,47 @@
 			<MenuItem Command="{Binding #root.SaveAsNewProfileCommand}" Header="{asXaml:StringResource SessionControl.SaveAsNewProfile}"/>
 		</ContextMenu>
 
+		<ContextMenu x:Key="syncViewMenu" Placement="Bottom">
+			<MenuItem Command="{Binding #root.LayoutMainWindowsWithSyncView}" CommandParameter="{x:Static asControls:MultiWindowLayout.Horizontal}" Header="{asXaml:StringResource MainWindow.LayoutMainWindows.Horizontal}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.Layout.Horizontal}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<MenuItem Command="{Binding #root.LayoutMainWindowsWithSyncView}" CommandParameter="{x:Static asControls:MultiWindowLayout.Vertical}" Header="{asXaml:StringResource MainWindow.LayoutMainWindows.Vertical}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.Layout.Vertical}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<MenuItem Command="{Binding #root.LayoutMainWindowsWithSyncView}" CommandParameter="{x:Static asControls:MultiWindowLayout.Tile}" Header="{asXaml:StringResource MainWindow.LayoutMainWindows.Tile}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.Layout.Tile}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<Separator/>
+			<MenuItem Command="{Binding #root.ChangeSyncViewZoomMode}" CommandParameter="{x:Static appViewModels:SyncViewZoomMode.VisualSize}" Header="{asXaml:StringResource SyncViewZoomMode.VisualSize}" IsEnabled="{Binding #root.IsSyncViewEnabled}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" IsVisible="{Binding #root.CurrentSyncViewZoomMode, Converter={x:Static aConverters:ObjectConverters.Equal}, ConverterParameter={x:Static appViewModels:SyncViewZoomMode.VisualSize}}" Source="{DynamicResource Image/Icon.Checked.Thin}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<MenuItem Command="{Binding #root.ChangeSyncViewZoomMode}" CommandParameter="{x:Static appViewModels:SyncViewZoomMode.PixelSize}" Header="{asXaml:StringResource SyncViewZoomMode.PixelSize}" IsEnabled="{Binding #root.IsSyncViewEnabled}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" IsVisible="{Binding #root.CurrentSyncViewZoomMode, Converter={x:Static aConverters:ObjectConverters.Equal}, ConverterParameter={x:Static appViewModels:SyncViewZoomMode.PixelSize}}" Source="{DynamicResource Image/Icon.Checked.Thin}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<Separator/>
+			<MenuItem Command="{Binding #root.ShowSyncViewOptions}" Header="{asXaml:StringResource Common.Options.WithDialog}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.Settings.Outline}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<Separator/>
+			<MenuItem Command="{Binding #root.DisableSyncView}" Header="{asXaml:StringResource SessionControl.SyncView.Off}" IsEnabled="{Binding #root.IsSyncViewEnabled}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.SyncView.Off}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+		</ContextMenu>
+
 		<!-- Slider -->
 		<sys:Double x:Key="SliderHorizontalHeight">0</sys:Double>
 		<GridLength x:Key="SliderPostContentMargin">0</GridLength>
@@ -168,7 +209,7 @@
 
 		<!-- Tool bar -->
 		<Grid ColumnDefinitions="*,Auto">
-			<Border Classes="Toolbar" BorderBrush="{DynamicResource Brush/Toolbar.Border}" BorderThickness="0,0,0,1">
+			<Border Name="mainToolbar" Classes="Toolbar" BorderBrush="{DynamicResource Brush/Toolbar.Border}" BorderThickness="0,0,0,1">
 				
 				<!-- Image actions -->
 				<asControls:ToolBarScrollViewer>
@@ -416,14 +457,65 @@
 					</StackPanel>
 				</asControls:ToolBarScrollViewer>
 			</Border>
-			<Border Classes="Toolbar"
+			<Border Name="otherActionsToolbar"
+			        Classes="Toolbar"
 			        BorderBrush="{DynamicResource Brush/Toolbar.Border}"
 			        BorderThickness="0,0,0,1"
 			        Grid.Column="1"
-			        IsVisible="{Binding #otherActionsButton.IsVisible}">
+			        IsVisible="{asXaml:OrBindings 
+			                       {Binding #blinkComparisonButton.IsVisible}, 
+			                       {Binding #syncViewButton.IsVisible}, 
+			                       {Binding #otherActionsButton.IsVisible}
+			                   }">
 
 				<!-- Other actions -->
 				<StackPanel Orientation="Horizontal">
+
+					<!-- Blink comparison of Sync View -->
+					<ToggleButton Name="blinkComparisonButton"
+					              BorderThickness="1"
+					              Classes.HasMultipleOtherSyncedWindows="{Binding #root.HasMultipleOtherSyncedWindows}"
+					              IsChecked="{Binding #root.BlinkComparisonSource, Converter={x:Static aConverters:ObjectConverters.IsNotNull}, Mode=OneWay}"
+					              IsVisible="{Binding #root.IsSyncViewEnabled}"
+					              asControls:ToolbarElement.Role="Button">
+						<ToggleButton.Styles>
+							<Style Selector="ToggleButton#blinkComparisonButton">
+								<Setter Property="ToolTip.Tip" Value="{DynamicResource String/SessionControl.SyncView.BlinkComparison}"/>
+							</Style>
+							<Style Selector="ToggleButton#blinkComparisonButton.HasMultipleOtherSyncedWindows">
+								<Setter Property="ToolTip.Tip" Value="{DynamicResource String/SessionControl.SyncView.BlinkComparison.PreviousWindow}"/>
+							</Style>
+						</ToggleButton.Styles>
+						<Panel>
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.CompareImages}" IsVisible="{Binding !$parent[ToggleButton].IsChecked}"/>
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.CompareImages.Light}" IsVisible="{Binding $parent[ToggleButton].IsChecked}"/>
+						</Panel>
+					</ToggleButton>
+
+					<!-- Sync View -->
+					<ToggleButton Name="syncViewButton"
+					              BorderThickness="1"
+					              Classes="SessionControl_SyncViewButton"
+					              Classes.SyncViewEnabled="{Binding #root.IsSyncViewEnabled}"
+					              Command="{Binding #root.ShowSyncViewMenu}"
+					              IsVisible="{Binding #root.IsSyncViewAvailable}"
+					              asControls:ToolbarElement.Role="Button"
+					              ToolTip.Tip="{asXaml:StringResource SessionControl.SyncView.ToolTip}"
+					              Width="NaN">
+						<Grid ClipToBounds="False">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="Auto"/>
+								<ColumnDefinition Width="Auto"/>
+								<ColumnDefinition Width="{StaticResource GridLength/Toolbar.Button.DropDownIcon.Margin}"/>
+								<ColumnDefinition Width="Auto"/>
+							</Grid.ColumnDefinitions>
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.SyncView}" IsVisible="{asXaml:AndBindings {Binding !#syncViewButton.IsChecked}, {Binding !#root.IsSyncViewEnabled}}"/>
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.SyncView.Light}" IsVisible="{asXaml:OrBindings {Binding #syncViewButton.IsChecked}, {Binding #root.IsSyncViewEnabled}}"/>
+							<TextBlock ClipToBounds="False" Grid.Column="1" asControls:ToolbarElement.Role="TextAfterIcon" Text="{asXaml:StringResource SessionControl.SyncView}"/>
+							<Image Grid.Column="3" asControls:ToolbarElement.Role="DropDownIcon" Source="{StaticResource Image/Icon.DropDown.Down}" IsVisible="{asXaml:AndBindings {Binding !#syncViewButton.IsChecked}, {Binding !#root.IsSyncViewEnabled}}"/>
+							<Image Grid.Column="3" asControls:ToolbarElement.Role="DropDownIcon" Source="{StaticResource Image/Icon.DropDown.Down.Light}" IsVisible="{asXaml:OrBindings {Binding #syncViewButton.IsChecked}, {Binding #root.IsSyncViewEnabled}}"/>
+						</Grid>
+					</ToggleButton>
 
 					<!-- Other actions -->
 					<ToggleButton Name="otherActionsButton" Command="{Binding #root.ShowOtherActions}" IsVisible="{x:Static c:Platform.IsNotMacOS}" asControls:ToolbarElement.Role="Button" ToolTip.Tip="{asXaml:StringResource SessionControl.OtherActions}">
@@ -461,7 +553,7 @@
 			</Grid.RowDefinitions>
 
 			<!-- Left panel toolbar -->
-			<Border Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="0,0,1,0" Grid.RowSpan="3">
+			<Border Name="leftPanelToolbar" Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="0,0,1,0" Grid.RowSpan="3">
 				<StackPanel VerticalAlignment="Top">
 
 					<!-- Histograms -->
@@ -588,7 +680,10 @@
 										<Border.IsVisible>
 											<MultiBinding Converter="{x:Static BoolConverters.And}">
 												<Binding Path="HasRenderedImage"/>
-												<Binding Path="IsPointerOverImage" ElementName="root"/>
+												<MultiBinding Converter="{x:Static BoolConverters.Or}">
+													<Binding Path="IsPointerOverImage" ElementName="root"/>
+													<Binding Path="IsSelectedPixelSynced" ElementName="root"/>
+												</MultiBinding>
 												<MultiBinding Converter="{x:Static BoolConverters.Or}">
 													<Binding Path="!IsImageViewerScrollable" ElementName="root"/>
 													<Binding Path="!IsPointerPressedOnImage" ElementName="root"/>
@@ -621,6 +716,57 @@
 						<Canvas ClipToBounds="False" Height="{Binding #imageContainerBorder.Bounds.Height}" HorizontalAlignment="Center" IsVisible="{Binding HasRenderedImage}" VerticalAlignment="Center" Width="{Binding #imageContainerBorder.Bounds.Width}"/>
 					</Panel>
 				</ScrollViewer>
+
+				<!-- Image of another window shown by blink comparison of Sync View, drawn over the image of this window as it is shown in its own window -->
+				<Canvas Background="{DynamicResource Brush/WorkingArea.Background}" 
+				        ClipToBounds="True" 
+				        IsHitTestVisible="False" 
+				        IsVisible="{Binding #root.BlinkComparisonSource, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}">
+					<Panel Name="blinkComparisonImageContainer" 
+					       ClipToBounds="False" 
+					       DataContext="{Binding #root.BlinkComparisonSource.((appViewModels:Session)DataContext), FallbackValue={x:Null}}" 
+					       UseLayoutRounding="True">
+						<Border Margin="0.5"> <!-- [Workaround] Prevent background being larger than image on any edge -->
+							<Border.Background>
+								<ImageBrush DestinationRect="0,0,20,20" Source="/Resources/RenderedImageBackground.png" TileMode="Tile"/>
+							</Border.Background>
+						</Border>
+						<LayoutTransformControl ClipToBounds="False">
+							<Panel ClipToBounds="False">
+								<Image Name="blinkComparisonImage" Height="{Binding ImageDisplaySize.Height}" Source="{Binding #root.BlinkComparisonSource.EffectiveRenderedImage}" Stretch="Fill" Width="{Binding ImageDisplaySize.Width}"/>
+								<!-- Marker of the selected pixel, as it is shown in the window of the source -->
+								<Border BorderBrush="{DynamicResource Brush/WorkingArea.Background}" 
+								        BorderThickness="1" 
+								        CornerRadius="2" 
+								        Height="{Binding #root.BlinkComparisonSource.SelectedImageDisplayPixelBounds.Height}" 
+								        HorizontalAlignment="Left" 
+								        IsVisible="{asXaml:AndBindings {Binding HasRenderedImage}, {Binding HasSelectedRenderedImagePixel}}" 
+								        Margin="0,0,-1,-1" 
+								        VerticalAlignment="Top" 
+								        Width="{Binding #root.BlinkComparisonSource.SelectedImageDisplayPixelBounds.Width}">
+									<Border.RenderTransform>
+										<TranslateTransform X="{Binding #root.BlinkComparisonSource.SelectedImageDisplayPixelBounds.X}" Y="{Binding #root.BlinkComparisonSource.SelectedImageDisplayPixelBounds.Y}"/>
+									</Border.RenderTransform>
+									<Border BorderBrush="{DynamicResource TextControlForeground}" BorderThickness="1">
+										<Border BorderBrush="{DynamicResource Brush/WorkingArea.Background}" BorderThickness="1"/>
+									</Border>
+								</Border>
+							</Panel>
+							<LayoutTransformControl.LayoutTransform>
+								<TransformGroup>
+									<ScaleTransform ScaleX="{Binding IsImageFlippedX, Converter={x:Static appConverters:BoolToScaleConverter.Default}}" ScaleY="{Binding IsImageFlippedY, Converter={x:Static appConverters:BoolToScaleConverter.Default}}"/>
+									<RotateTransform Angle="{Binding ImageDisplayRotation}"/>
+								</TransformGroup>
+							</LayoutTransformControl.LayoutTransform>
+						</LayoutTransformControl>
+					</Panel>
+				</Canvas>
+
+				<!-- Border marking the image of this window as the one being shown by blink comparison in another window -->
+				<Border BorderBrush="{DynamicResource Brush/SessionControl.SyncView.BlinkComparisonSource.Border}" 
+				        BorderThickness="{StaticResource Thickness/SessionControl.SyncView.BlinkComparisonSource.Border}" 
+				        IsHitTestVisible="False" 
+				        IsVisible="{Binding #root.IsBlinkComparisonSource}"/>
 
 				<!-- Hint -->
 				<Viewbox IsHitTestVisible="False" Margin="{StaticResource Thickness/SessionControl.ImageViewer.Hint.Margin}" Stretch="Uniform" StretchDirection="DownOnly">
@@ -1517,7 +1663,7 @@
 			              IsVisible="{Binding #sidePanelContainer.IsVisible}"/>
 
 			<!-- Side panel toolbar -->
-			<Border Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="1,0,0,0" Grid.Column="6" Grid.RowSpan="3">
+			<Border Name="sidePanelToolbar" Classes="Toolbar" Background="{DynamicResource Brush/WorkingArea.Panel.Background}" BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}" BorderThickness="1,0,0,0" Grid.Column="6" Grid.RowSpan="3">
 				<StackPanel VerticalAlignment="Top">
 
 					<!-- Test -->
@@ -1564,7 +1710,7 @@
 		</Grid>
 
 		<!-- Status bar -->
-		<Panel Grid.Row="2">
+		<Panel Grid.Row="2" IsVisible="{Binding !#root.IsStatusBarHiddenBySyncView}">
 			<Border Classes="StatusBar"
 			        Classes.SessionControl_StatusBar_Error="{Binding #root.StatusBarState, Converter={x:Static aConverters:ObjectConverters.Equal}, ConverterParameter={x:Static appControls:StatusBarState.Error}}"
 			        Classes.SessionControl_StatusBar_Inactive="{Binding #root.StatusBarState, Converter={x:Static aConverters:ObjectConverters.Equal}, ConverterParameter={x:Static appControls:StatusBarState.Inactive}}"

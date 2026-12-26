@@ -207,6 +207,14 @@ namespace Carina.PixelViewer.ViewModels
 			var session = new Session(this.Application, null);
 			this.Logger.LogDebug("Create session {session}", session);
 
+			// close all panels as entering Sync View does if the window is synced
+			if (this.Window is MainWindow window
+			    && SyncViewManager.Default.IsSynced(window)
+			    && this.Settings.GetValueOrDefault(SettingKeys.CloseAllPanelsWhenEnteringSyncView))
+			{
+				session.CloseAllPanels();
+			}
+
 			// attach
 			this.AttachSession(index, session);
 

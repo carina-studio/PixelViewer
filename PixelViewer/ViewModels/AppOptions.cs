@@ -27,6 +27,16 @@ namespace Carina.PixelViewer.ViewModels
 
 
 		/// <summary>
+		/// Close all panels of the active session of every main window when entering Sync View.
+		/// </summary>
+		public bool CloseAllPanelsWhenEnteringSyncView
+		{
+			get => this.Settings.GetValueOrDefault(SettingKeys.CloseAllPanelsWhenEnteringSyncView);
+			set => this.Settings.SetValue(SettingKeys.CloseAllPanelsWhenEnteringSyncView, value);
+		}
+
+
+		/// <summary>
 		/// Timing of color space conversion.
 		/// </summary>
 		public ColorSpaceConversionTiming ColorSpaceConversionTiming
@@ -104,6 +114,16 @@ namespace Carina.PixelViewer.ViewModels
 
 
 		/// <summary>
+		/// Default mode of matching the zoom of images, which is used each time Sync View is turned on.
+		/// </summary>
+		public SyncViewZoomMode DefaultSyncViewZoomMode
+		{
+			get => this.Settings.GetValueOrDefault(SettingKeys.DefaultSyncViewZoomMode);
+			set => this.Settings.SetValue(SettingKeys.DefaultSyncViewZoomMode, value);
+		}
+
+
+		/// <summary>
 		/// Default YUV to RGB conversion.
 		/// </summary>
 		public YuvToBgraConverter DefaultYuvToBgraConverter
@@ -168,6 +188,16 @@ namespace Carina.PixelViewer.ViewModels
 
 
 		/// <summary>
+		/// Hide the status bar of the sessions of main windows in Sync View.
+		/// </summary>
+		public bool HideStatusBarInSyncView
+		{
+			get => this.Settings.GetValueOrDefault(SettingKeys.HideStatusBarInSyncView);
+			set => this.Settings.SetValue(SettingKeys.HideStatusBarInSyncView, value);
+		}
+
+
+		/// <summary>
         /// Check whether system defined screen color space is supported or not. 
         /// </summary>
         public bool IsSystemScreenColorSpaceSupported => ColorSpace.IsSystemScreenColorSpaceSupported;
@@ -188,7 +218,9 @@ namespace Carina.PixelViewer.ViewModels
 		{
 			base.OnSettingChanged(e);
 			var key = e.Key;
-			if (key == SettingKeys.ColorSpaceConversionTiming)
+			if (key == SettingKeys.CloseAllPanelsWhenEnteringSyncView)
+				this.OnPropertyChanged(nameof(this.CloseAllPanelsWhenEnteringSyncView));
+			else if (key == SettingKeys.ColorSpaceConversionTiming)
 				this.OnPropertyChanged(nameof(this.ColorSpaceConversionTiming));
 			else if (key == SettingKeys.CreateNewSessionForDragDropFile)
 				this.OnPropertyChanged(nameof(this.CreateNewSessionForDragDropFile));
@@ -200,6 +232,8 @@ namespace Carina.PixelViewer.ViewModels
 				this.OnPropertyChanged(nameof(this.DefaultImageDimensionsEvaluationAspectRatio));
 			else if (key == SettingKeys.DefaultImageRendererFormatName)
 				this.OnPropertyChanged(nameof(this.DefaultImageRenderer));
+			else if (key == SettingKeys.DefaultSyncViewZoomMode)
+				this.OnPropertyChanged(nameof(this.DefaultSyncViewZoomMode));
 			else if (key == SettingKeys.DefaultYuvToBgraConversion)
 				this.OnPropertyChanged(nameof(this.DefaultYuvToBgraConverter));
 			else if (key == SettingKeys.EnableColorSpaceManagement)
@@ -212,6 +246,8 @@ namespace Carina.PixelViewer.ViewModels
 				this.OnPropertyChanged(nameof(this.EvaluateImageRendererByFileName));
 			else if (key == SettingKeys.HideImageViewerScrollBarsAutomatically)
 				this.OnPropertyChanged(nameof(this.HideImageViewerScrollBarsAutomatically));
+			else if (key == SettingKeys.HideStatusBarInSyncView)
+				this.OnPropertyChanged(nameof(this.HideStatusBarInSyncView));
 			else if (key == SettingKeys.MaxRenderedImagesMemoryUsageMB)
 				this.OnPropertyChanged(nameof(this.MaxRenderedImagesMemoryUsageMB));
 			else if (key == SettingKeys.Render32BitColorsOnly)
@@ -236,6 +272,8 @@ namespace Carina.PixelViewer.ViewModels
 				this.OnPropertyChanged(nameof(this.ShowSelectedRenderedImagePixelXyzColor));
 			else if (key == SettingKeys.UseDefaultImageRendererAfterOpeningSourceFile)
 				this.OnPropertyChanged(nameof(this.UseDefaultImageRendererAfterOpeningSourceFile));
+			else if (key == SettingKeys.UseSmallToolbarsInSyncView)
+				this.OnPropertyChanged(nameof(this.UseSmallToolbarsInSyncView));
 			else if (key == SettingKeys.UseSystemScreenColorSpace)
 				this.OnPropertyChanged(nameof(this.UseSystemScreenColorSpace));
 		}
@@ -352,6 +390,16 @@ namespace Carina.PixelViewer.ViewModels
 		{
 			get => this.Settings.GetValueOrDefault(SettingKeys.UseDefaultImageRendererAfterOpeningSourceFile);
 			set => this.Settings.SetValue(SettingKeys.UseDefaultImageRendererAfterOpeningSourceFile, value);
+		}
+
+
+		/// <summary>
+		/// Use small toolbars in the sessions of main windows in Sync View.
+		/// </summary>
+		public bool UseSmallToolbarsInSyncView
+		{
+			get => this.Settings.GetValueOrDefault(SettingKeys.UseSmallToolbarsInSyncView);
+			set => this.Settings.SetValue(SettingKeys.UseSmallToolbarsInSyncView, value);
 		}
 
 

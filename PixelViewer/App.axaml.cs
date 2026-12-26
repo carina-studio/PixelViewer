@@ -422,6 +422,9 @@ namespace Carina.PixelViewer
 			Media.FileFormatParsers.FileFormatParsers.Initialize(this);
 			this.UpdateSplashWindowProgress(0.2);
 
+			// initialize Sync View
+			SyncViewManager.Initialize(this);
+
 			// initialize color spaces
 			this.UpdateSplashWindowMessage(this.GetStringNonNull("App.InitializingColorSpaces"));
 			await Media.ColorSpace.InitializeAsync(this);
