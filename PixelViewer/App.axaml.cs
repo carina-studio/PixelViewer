@@ -675,14 +675,17 @@ namespace Carina.PixelViewer
 		public override async Task ShowApplicationOptionsDialogAsync(Avalonia.Controls.Window? owner, string? sectionName = null)
 		{
 			owner?.ActivateAndBringToFront();
+			var hasSection = Enum.TryParse<Controls.ApplicationOptionsDialogSection>(sectionName, out var section);
 			if (this.appOptionsDialog is { } dialog)
 			{
 				dialog.ActivateAndBringToFront();
+				if (hasSection)
+					dialog.ScrollToSection(section, true);
 				await dialog.WaitForClosingDialogAsync();
 				return;
 			}
 			dialog = new Controls.ApplicationOptionsDialog();
-			if (Enum.TryParse<Controls.ApplicationOptionsDialogSection>(sectionName, out var section))
+			if (hasSection)
 				dialog.InitialFocusedSection = section;
 			ApplicationOptionsDialogResult result;
 			try

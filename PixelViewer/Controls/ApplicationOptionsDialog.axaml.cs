@@ -285,20 +285,7 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
         this.Application.StringsUpdated += this.OnAppStringsUpdated;
 
         // scroll to focused section
-        var initialItem = this.InitialFocusedSection switch
-        {
-            ApplicationOptionsDialogSection.ColorSpaceManagement => this.Get<Control>("enableColorSpaceManagementItem"),
-            ApplicationOptionsDialogSection.MaxRenderedImagesMemoryUsage => this.Get<Control>("maxRenderedImagesMemoryUsageItem"),
-            _ => null,
-        };
-        if (initialItem is not null)
-        {
-            this.SynchronizationContext.Post(() =>
-            {
-                this.contentScrollViewer.ScrollIntoView(initialItem, true);
-                this.AnimateItem(initialItem);
-            });
-        }
+        this.ScrollToSection(this.InitialFocusedSection, false);
     }
 
 
@@ -388,6 +375,35 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
     /// Command to remove custom color space.
     /// </summary>
     public ICommand RemoveCustomColorSpaceCommand { get; }
+
+
+    /// <summary>
+    /// Scroll to given section and highlight it.
+    /// </summary>
+    /// <param name="section">Section to scroll to.</param>
+    /// <param name="smoothScrollTo">True to scroll to the section smoothly.</param>
+    /// <remarks>The method does nothing if the section is <see cref="ApplicationOptionsDialogSection.First"/>.</remarks>
+    public void ScrollToSection(ApplicationOptionsDialogSection section, bool smoothScrollTo)
+    {
+        // find item
+        var item = section switch
+        {
+            ApplicationOptionsDialogSection.ColorSpaceManagement => this.Get<Control>("enableColorSpaceManagementItem"),
+            ApplicationOptionsDialogSection.MaxRenderedImagesMemoryUsage => this.Get<Control>("maxRenderedImagesMemoryUsageItem"),
+            _ => null,
+        };
+        if (item is null)
+            return;
+
+        // scroll to item, then highlight it once it is in view
+        this.SynchronizationContext.Post(() =>
+        {
+            if (smoothScrollTo && this.contentScrollViewer.SmoothScrollIntoView(item, onCompleted: () => this.AnimateItem(item)))
+                return;
+            this.contentScrollViewer.ScrollIntoView(item, true);
+            this.AnimateItem(item);
+        });
+    }
 
 
     // Select item with given index in list box.
