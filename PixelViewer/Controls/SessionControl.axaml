@@ -952,7 +952,7 @@
 					</Grid.Styles>
 
 					<!-- Profile -->
-					<Border Classes="SessionControl_SidePanel_ProfilePanel">
+					<Border Name="renderingParamsProfilePanel" Classes="SessionControl_SidePanel_ProfilePanel">
 						<ComboBox Classes="Dialog_ComboBox" ItemsSource="{Binding Profiles}" ItemsPanel="{StaticResource ItemsPanelTemplate/StackPanel}" SelectedItem="{Binding Profile, Mode=TwoWay}" ToolTip.Tip="{asXaml:StringResource SessionControl.Profile}">
 							<ComboBox.ItemTemplate>
 								<DataTemplate>
@@ -1422,7 +1422,7 @@
 					</ScrollViewer>
 
 					<!-- Profile actions -->
-					<Border Classes="SessionControl_SidePanel_ActionsPanel" Grid.Row="2">
+					<Border Name="renderingParamsActionsPanel" Classes="SessionControl_SidePanel_ActionsPanel" Grid.Row="2">
 						<Grid ColumnDefinitions="Auto,*,Auto,Auto">
 
 							<!-- Apply profile -->
@@ -1627,7 +1627,7 @@
 					</ScrollViewer>
 
 					<!-- Filter actions -->
-					<Border Classes="SessionControl_SidePanel_ActionsPanel" Grid.Row="1" IsEnabled="{Binding IsSourceOpened}">
+					<Border Name="filterActionsPanel" Classes="SessionControl_SidePanel_ActionsPanel" Grid.Row="1" IsEnabled="{Binding IsSourceOpened}">
 						<Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
 
 							<!-- Reset filters -->
@@ -1651,8 +1651,32 @@
 
 			</Panel>
 
-			<!-- Splitter -->
-			<GridSplitter Background="{DynamicResource Brush/WorkingArea.Panel.Background}"
+			<!-- Placeholder of side panel under its splitter, extends the borders of header and actions to the splitter -->
+			<DockPanel Background="{DynamicResource Brush/WorkingArea.Panel.Background}" 
+			           Grid.Column="4" 
+			           Grid.RowSpan="3" 
+			           IsHitTestVisible="False" 
+			           IsVisible="{Binding #sidePanelContainer.IsVisible}" 
+			           LastChildFill="False">
+				<Border Classes="SessionControl_SidePanel_ProfilePanel" 
+				        DockPanel.Dock="Top" 
+				        Height="{Binding #renderingParamsProfilePanel.Bounds.Height}" 
+				        IsVisible="{Binding IsRenderingParametersPanelVisible}" 
+				        Padding="0"/>
+				<Border Classes="SessionControl_SidePanel_ActionsPanel" 
+				        DockPanel.Dock="Bottom" 
+				        Height="{Binding #renderingParamsActionsPanel.Bounds.Height}" 
+				        IsVisible="{Binding IsRenderingParametersPanelVisible}" 
+				        Padding="0"/>
+				<Border Classes="SessionControl_SidePanel_ActionsPanel" 
+				        DockPanel.Dock="Bottom" 
+				        Height="{Binding #filterActionsPanel.Bounds.Height}" 
+				        IsVisible="{Binding IsFilterPanelVisible}" 
+				        Padding="0"/>
+			</DockPanel>
+
+			<!-- Splitter of side panel, declared after the placeholder so that it is drawn over it -->
+			<GridSplitter Background="{x:Static Brushes.Transparent}"
 			              BorderBrush="{DynamicResource Brush/WorkingArea.Panel.Border}"
 			              BorderThickness="1,0,0,0"
 			              Classes="GridSplitter_Vertical"

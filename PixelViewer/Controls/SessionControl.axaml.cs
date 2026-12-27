@@ -305,12 +305,30 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 				}
 			});
 		}
+		void ScrollSidePanelExpanderIntoView(Expander expander)
+		{
+			// check state
+			if (!expander.IsExpanded || expander.FindAncestorOfType<ScrollViewer>() is not { } scrollViewer)
+				return;
+
+			// scroll after getting the expanded size
+			expander.UpdateLayout();
+			ASControls.ScrollViewerExtensions.SmoothScrollIntoView(scrollViewer, expander, scrollToCenter: false);
+		}
 		void SetupSidePanelExpander(string name, SettingKey<bool> isExpandedKey)
 		{
 			this.Get<Expander>(name).Also(it =>
 			{
 				it.IsExpanded = this.PersistentState.GetValueOrDefault(isExpandedKey);
-				it.GetObservable(Expander.IsExpandedProperty).Subscribe(isExpanded => this.PersistentState.SetValue(isExpandedKey, isExpanded), skipOnNextDuringSubscription: true);
+				it.GetObservable(Expander.IsExpandedProperty).Subscribe(isExpanded =>
+				{
+					// save state
+					this.PersistentState.SetValue(isExpandedKey, isExpanded);
+
+					// scroll the whole expander into view
+					if (isExpanded)
+						this.SynchronizationContext.Post(() => ScrollSidePanelExpanderIntoView(it));
+				}, skipOnNextDuringSubscription: true);
 			});
 		}
 		SetupFilterParamsSlider("blueColorAdjustment", ColorAdjustmentGroup);
