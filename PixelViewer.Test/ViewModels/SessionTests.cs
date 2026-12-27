@@ -1138,6 +1138,71 @@ namespace Carina.PixelViewer.Test.ViewModels
 
 
 		/// <summary>
+		/// Test for ignoring the request of rendering while opening a source, and for showing the thumbnail embedded in the source until its image is shown.
+		/// </summary>
+		[Test]
+		public void TestRequestingRenderingWhileOpeningSource()
+		{
+			var session = this.session ?? throw new AssertionException("No instance for testing.");
+			this.TestOnApplicationThread(async () =>
+			{
+				// request rendering before parsing format of file, and record the image and thumbnail displayed
+				var fileName = await this.GenerateJpegFileWithThumbnailAsync("rendering_while_opening.jpg", 64, 48, 16, 12);
+				var changes = new List<(string PropertyName, (int, int)? Size)>();
+				var isRenderedWhileOpening = false;
+				var isRenderingRequested = false;
+				PropertyChangedEventHandler handler = (_, e) =>
+				{
+					switch (e.PropertyName)
+					{
+						case nameof(Session.IsRenderingImage):
+							isRenderedWhileOpening |= session.IsRenderingImage && session.IsOpeningSource;
+							break;
+						case nameof(Session.RenderedImage):
+							changes.Add((e.PropertyName, session.RenderedImage?.Let(it => ((int, int)?)(it.PixelSize.Width, it.PixelSize.Height))));
+							break;
+						case nameof(Session.RenderedImageThumbnail):
+							changes.Add((e.PropertyName, session.RenderedImageThumbnail?.Let(it => ((int, int)?)(it.PixelSize.Width, it.PixelSize.Height))));
+							break;
+						case nameof(Session.SourceFileName):
+							if (session.SourceFileName == fileName)
+							{
+								// changing the width requests rendering
+								session.ImageWidth += 1;
+								isRenderingRequested = true;
+							}
+							break;
+					}
+				};
+				session.PropertyChanged += handler;
+				try
+				{
+					session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = fileName });
+					Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 1000), Is.True, "Cannot open source file.");
+					Assert.That(await this.WaitForRenderingAsync(session), Is.True, "Unable to complete rendering.");
+				}
+				finally
+				{
+					session.PropertyChanged -= handler;
+				}
+
+				// check rendering
+				Assert.That(isRenderingRequested, Is.True, "Rendering should be requested while opening the source.");
+				Assert.That(isRenderedWhileOpening, Is.False, "Nothing should be rendered while opening the source.");
+
+				// check the image and thumbnail displayed
+				var imageSizes = changes.Where(it => it.PropertyName == nameof(Session.RenderedImage) && it.Size.HasValue).Select(it => it.Size).ToList();
+				Assert.That(imageSizes, Is.Not.Empty, "Image of the source should be shown.");
+				Assert.That(imageSizes, Is.All.EqualTo(((int, int)?)(64, 48)), "Only the image with dimensions of the source should be shown.");
+				var thumbnailIndex = changes.FindIndex(it => it.PropertyName == nameof(Session.RenderedImageThumbnail) && it.Size == (16, 12));
+				var imageIndex = changes.FindIndex(it => it.PropertyName == nameof(Session.RenderedImage) && it.Size.HasValue);
+				Assert.That(thumbnailIndex, Is.GreaterThanOrEqualTo(0), "Thumbnail embedded in the source should be shown.");
+				Assert.That(thumbnailIndex, Is.LessThan(imageIndex), "Thumbnail embedded in the source should be shown before its image.");
+			});
+		}
+
+
+		/// <summary>
 		/// Test for resetting base exposure and RGB gains after changing source, according to where they came from.
 		/// </summary>
 		[Test]

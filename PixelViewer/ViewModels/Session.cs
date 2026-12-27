@@ -5391,8 +5391,8 @@ class Session : ViewModel<IAppSuiteApplication>
 			return;
 		}
 
-		// check state
-		if (this.imageDataSource is null)
+		// check state, the dimensions and format are unknown while opening the source, which requests rendering after completion
+		if (this.imageDataSource is null || this.IsOpeningSource)
 			return;
 		if (!this.IsActivated && !this.HasRenderedImage)
 		{
