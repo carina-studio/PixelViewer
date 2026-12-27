@@ -1934,7 +1934,7 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 									{
 										action.Command = new Command(() =>
 										{
-											_ = this.Application.ShowApplicationOptionsDialogAsync(this.attachedWindow, nameof(ApplicationOptionsDialogSection.MaxRenderedImagesMemoryUsage));
+											_ = this.Application.ShowApplicationOptionsDialogAsync(ApplicationOptionsDialog.MaxRenderedImagesMemoryUsageSection);
 											notification.Dismiss();
 										});
 										action.BindToResource(ASControls.NotificationAction.NameProperty, this, "String/SessionControl.ApplicationOptions");
@@ -2837,11 +2837,8 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 	/// <summary>
 	/// Show color space management settings in application options.
 	/// </summary>
-	public void ShowColorSpaceManagementOptions()
-	{
-		if (this.attachedWindow != null)
-			this.Application.ShowApplicationOptionsDialogAsync(this.attachedWindow, nameof(ApplicationOptionsDialogSection.ColorSpaceManagement));
-	}
+	public void ShowColorSpaceManagementOptions() =>
+		_ = this.Application.ShowApplicationOptionsDialogAsync(ApplicationOptionsDialog.ColorSpaceManagementSection);
 
 
 	/// <summary>

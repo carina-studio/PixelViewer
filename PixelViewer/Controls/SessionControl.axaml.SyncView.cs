@@ -646,7 +646,7 @@ partial class SessionControl
 	/// Show the settings of Sync View in application options.
 	/// </summary>
 	public void ShowSyncViewOptions() =>
-		_ = this.Application.ShowApplicationOptionsDialogAsync(nameof(ApplicationOptionsDialogSection.SyncView));
+		_ = this.Application.ShowApplicationOptionsDialogAsync(ApplicationOptionsDialog.SyncViewSection);
 
 
 	// Switch given toolbar and its elements between the normal and the small styles.

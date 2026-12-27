@@ -27,6 +27,20 @@ namespace Carina.PixelViewer.Controls;
 /// </summary>
 class ApplicationOptionsDialog : BaseApplicationOptionsDialog
 {
+    /// <summary>
+    /// Name of the section of color space management.
+    /// </summary>
+    public const string ColorSpaceManagementSection = nameof(ColorSpaceManagementSection);
+    /// <summary>
+    /// Name of the section of maximum memory usage for rendering images.
+    /// </summary>
+    public const string MaxRenderedImagesMemoryUsageSection = nameof(MaxRenderedImagesMemoryUsageSection);
+    /// <summary>
+    /// Name of the section of Sync View.
+    /// </summary>
+    public const string SyncViewSection = nameof(SyncViewSection);
+
+
     // Fields.
     readonly MutableObservableBoolean canAddCustomColorSpace = new(true);
     readonly Panel colorsPanel;
@@ -141,7 +155,7 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
             Media.ColorSpace? colorSpace;
             try
             {
-                if (Path.GetExtension(fileName).ToLower() == ".icc")
+                if (Path.GetExtension(fileName).ToLowerInvariant() == ".icc")
                     colorSpace = await Media.ColorSpace.LoadFromIccProfileAsync(fileName);
                 else
                     colorSpace = await Media.ColorSpace.LoadFromFileAsync(fileName);
@@ -224,10 +238,6 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
     public ICommand EditCustomColorSpaceCommand { get; }
 
 
-    // Initial focused section.
-    public ApplicationOptionsDialogSection InitialFocusedSection { get; set; } = ApplicationOptionsDialogSection.First;
-
-
     // Whether drag-and-drop is supported or not.
     public bool IsDragAndDropSupported { get; } = !Platform.IsLinux;
 
@@ -268,6 +278,16 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
     protected override ApplicationOptions OnCreateViewModel() => new AppOptions();
 
 
+    /// <inheritdoc/>
+    protected override Control? OnFindSectionControl(string sectionName) => sectionName switch
+    {
+        ColorSpaceManagementSection => this.Get<Control>("enableColorSpaceManagementItem"),
+        MaxRenderedImagesMemoryUsageSection => this.Get<Control>("maxRenderedImagesMemoryUsageItem"),
+        SyncViewSection => this.syncViewPanel,
+        _ => null
+    };
+
+
     // Called when list box lost focus.
     void OnListBoxLostFocus(object? sender, RoutedEventArgs e)
     {
@@ -290,9 +310,6 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
         // add event handlers
         Media.ColorSpace.CustomNameChanged += this.OnColorSpaceCustomNameChanged;
         this.Application.StringsUpdated += this.OnAppStringsUpdated;
-
-        // scroll to focused section
-        this.ScrollToSection(this.InitialFocusedSection, false);
     }
 
 
@@ -387,36 +404,6 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
     public ICommand RemoveCustomColorSpaceCommand { get; }
 
 
-    /// <summary>
-    /// Scroll to given section and highlight it.
-    /// </summary>
-    /// <param name="section">Section to scroll to.</param>
-    /// <param name="smoothScrollTo">True to scroll to the section smoothly.</param>
-    /// <remarks>The method does nothing if the section is <see cref="ApplicationOptionsDialogSection.First"/>.</remarks>
-    public void ScrollToSection(ApplicationOptionsDialogSection section, bool smoothScrollTo)
-    {
-        // find item
-        var item = section switch
-        {
-            ApplicationOptionsDialogSection.ColorSpaceManagement => this.Get<Control>("enableColorSpaceManagementItem"),
-            ApplicationOptionsDialogSection.MaxRenderedImagesMemoryUsage => this.Get<Control>("maxRenderedImagesMemoryUsageItem"),
-            ApplicationOptionsDialogSection.SyncView => this.syncViewPanel,
-            _ => null,
-        };
-        if (item is null)
-            return;
-
-        // scroll to item, then highlight it once it is in view
-        this.SynchronizationContext.Post(() =>
-        {
-            if (smoothScrollTo && this.contentScrollViewer.SmoothScrollIntoView(item, onCompleted: () => this.AnimateItem(item)))
-                return;
-            this.contentScrollViewer.ScrollIntoView(item, true);
-            this.AnimateItem(item);
-        });
-    }
-
-
     // Select item with given index in list box.
     void SelectListBoxItem(Avalonia.Controls.ListBox listBox, int index)
     {
@@ -454,28 +441,4 @@ class ApplicationOptionsDialog : BaseApplicationOptionsDialog
     /// Command to show color space info.
     /// </summary>
     public ICommand ShowColorSpaceInfoCommand { get; }
-}
-
-
-/// <summary>
-/// Section in <see cref="ApplicationOptionsDialog"/>.
-/// </summary>
-enum ApplicationOptionsDialogSection
-{
-    /// <summary>
-    /// First section.
-    /// </summary>
-    First,
-    /// <summary>
-    /// Color space management.
-    /// </summary>
-    ColorSpaceManagement,
-    /// <summary>
-    /// Maximum memory usage for rendering images.
-    /// </summary>
-    MaxRenderedImagesMemoryUsage,
-    /// <summary>
-    /// Sync View.
-    /// </summary>
-    SyncView,
 }
