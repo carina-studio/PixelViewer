@@ -188,8 +188,8 @@ namespace Carina.PixelViewer.Media
 			if (bitmapBuffer.Width != resultBitmapBuffer.Width || bitmapBuffer.Height != resultBitmapBuffer.Height)
 				throw new ArgumentException("Cannot convert to bitmap with different dimensions.");
 			
-			// check color space
-			if (bitmapBuffer.ColorSpace.Equals(resultBitmapBuffer.ColorSpace))
+			// copy directly if conversion is not needed
+			if (!bitmapBuffer.ColorSpace.IsConversionNeeded(resultBitmapBuffer.ColorSpace, useLinearSourceColorSpace, useLinearTargetColorSpace))
 			{
 				await Task.Run(() => CopyTo(bitmapBuffer, resultBitmapBuffer), cancellationToken);
 				return;
@@ -206,13 +206,6 @@ namespace Carina.PixelViewer.Media
 					var srcColorSpace = sharedBitmapBuffer.ColorSpace;
 					var targetColorSpace = resultBitmapBuffer.ColorSpace;
 					var converter = srcColorSpace.CreateConverter(targetColorSpace, useLinearSourceColorSpace, useLinearTargetColorSpace);
-
-					// copy directly
-					if (srcColorSpace.Equals(resultBitmapBuffer.ColorSpace))
-					{
-						sharedBitmapBuffer.CopyTo(sharedResultBitmapBuffer);
-						return;
-					}
 
 					// convert to target color space
 					var width = sharedBitmapBuffer.Width;

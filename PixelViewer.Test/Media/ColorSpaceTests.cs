@@ -130,4 +130,37 @@ class ColorSpaceTests
 			Assert.That(b16 / 65535.0, Is.EqualTo(expectedB).Within(Tolerance16Bit), $"16-bit B of ({r}, {g}, {b}).");
 		}
 	}
+
+
+	/// <summary>
+	/// Test for converting color between same color spaces, which is needed only when the numerical transfer is skipped on one side.
+	/// </summary>
+	[Test]
+	public void SameColorSpaceConversionTest()
+	{
+		// check whether conversion is needed or not
+		Assert.That(ColorSpace.Srgb.IsConversionNeeded(ColorSpace.Srgb, false, false), Is.False);
+		Assert.That(ColorSpace.Srgb.IsConversionNeeded(ColorSpace.Srgb, true, true), Is.False);
+		Assert.That(ColorSpace.Srgb.IsConversionNeeded(ColorSpace.Srgb, true, false), Is.True);
+		Assert.That(ColorSpace.Srgb.IsConversionNeeded(ColorSpace.Srgb, false, true), Is.True);
+		Assert.That(ColorSpace.Srgb.IsConversionNeeded(ColorSpace.Display_P3, false, false), Is.True);
+
+		// no conversion
+		Assert.That(ColorSpace.Srgb.CreateConverter(ColorSpace.Srgb, false, false).IsIdentical, Is.True);
+		Assert.That(ColorSpace.Srgb.CreateConverter(ColorSpace.Srgb, true, true).IsIdentical, Is.True);
+		var linearColorSpace = CreateOffDiagonalLinearColorSpace();
+		Assert.That(linearColorSpace.CreateConverter(linearColorSpace, true, false).IsIdentical, Is.True, "Skipping the numerical transfer should make no difference to linear color space.");
+
+		// convert from linear color
+		var fromLinearConverter = ColorSpace.Srgb.CreateConverter(ColorSpace.Srgb, true, false);
+		Assert.That(fromLinearConverter.IsIdentical, Is.False);
+		var (fromLinearColor, _, _) = fromLinearConverter.Convert(128 / 255.0, 128 / 255.0, 128 / 255.0);
+		Assert.That(fromLinearColor, Is.EqualTo(188 / 255.0).Within(Tolerance8Bit));
+
+		// convert to linear color
+		var toLinearConverter = ColorSpace.Srgb.CreateConverter(ColorSpace.Srgb, false, true);
+		Assert.That(toLinearConverter.IsIdentical, Is.False);
+		var (toLinearColor, _, _) = toLinearConverter.Convert(188 / 255.0, 188 / 255.0, 188 / 255.0);
+		Assert.That(toLinearColor, Is.EqualTo(128 / 255.0).Within(Tolerance8Bit));
+	}
 }

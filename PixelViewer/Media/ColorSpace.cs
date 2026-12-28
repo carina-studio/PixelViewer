@@ -735,7 +735,7 @@ namespace Carina.PixelViewer.Media
         /// <returns>Converter.</returns>
         public Converter CreateConverter(ColorSpace dest, bool skipSrcNumericalTransfer, bool skipDestNumericalTransfer)
         {
-            if (ReferenceEquals(dest, this) || this.Equals(dest))
+            if (!this.IsConversionNeeded(dest, skipSrcNumericalTransfer, skipDestNumericalTransfer))
                 return new IdenticalConverter(this, skipSrcNumericalTransfer, dest, skipDestNumericalTransfer);
             
             // Note: The performance of using SIMD it not better than default implementation on both x64 and arm64 (M1)
@@ -1088,6 +1088,18 @@ namespace Carina.PixelViewer.Media
         /// Check whether the source of color space is <see cref="ColorSpaceSource.BuiltIn"/> or not.
         /// </summary>
         public bool IsBuiltIn => this.Source == ColorSpaceSource.BuiltIn;
+
+
+        /// <summary>
+        /// Check whether colors need to be converted to represent them in given color space or not.
+        /// </summary>
+        /// <param name="dest">Destination color space.</param>
+        /// <param name="skipSrcNumericalTransfer">Skip numerical transfer from source color space.</param>
+        /// <param name="skipDestNumericalTransfer">Skip numerical transfer to target color space.</param>
+        /// <returns>True if conversion is needed.</returns>
+        /// <remarks>Conversion between same color spaces is also needed if numerical transfer is skipped on one side only, unless the color space is linear.</remarks>
+        public bool IsConversionNeeded(ColorSpace dest, bool skipSrcNumericalTransfer, bool skipDestNumericalTransfer) =>
+            !this.Equals(dest) || (!this.IsLinear && skipSrcNumericalTransfer != skipDestNumericalTransfer);
 
 
         /// <summary>

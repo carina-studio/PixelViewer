@@ -47,6 +47,9 @@
 + Removed the options of brightness and contrast adjustment functions.
 
 ## Bug Fixing
++ Fixed the `Treat as Linear Color Space` option having no effect when the color space of image is same as the one of screen.
++ Fixed image not being shown when color space conversion is performed before applying filters but is not needed.
++ Fixed colors of image not being updated after the color space of screen changes.
 + Fixed small changes of color pre-correction being ignored.
 + Fixed color gamut being drawn outside of the xy chromaticity diagram.
 + Fixed menu bar not being updated after changing language on macOS.

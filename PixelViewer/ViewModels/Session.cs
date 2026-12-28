@@ -2529,6 +2529,7 @@ class Session : ViewModel<IAppSuiteApplication>
 			{
 				if (this.Application.IsDebugMode)
 					this.Logger.LogDebug("Reuse color space converted image frame, size: {width}x{height}", src.BitmapBuffer.Width, src.BitmapBuffer.Height);
+				colorSpaceConvertedImageFrame.BitmapBuffer.ColorSpace = destColorSpace;
 				isReusingImageFrame = true;
 			}
 			else
@@ -3928,6 +3929,11 @@ class Session : ViewModel<IAppSuiteApplication>
 	/// Check whether contrast adjustment is supported or not.
 	/// </summary>
 	public bool IsContrastAdjustmentSupported => this.GetValue(IsContrastAdjustmentSupportedProp);
+
+
+	// Check whether the image in the given color space needs to be converted to the color space of screen, which is also needed by linear pixels in the color space of screen.
+	bool IsConversionToScreenColorSpaceNeeded(ColorSpace colorSpace) =>
+		this.IsColorSpaceManagementEnabled && colorSpace.IsConversionNeeded(this.ScreenColorSpace, this.UseLinearColorSpace, false);
 
 
 	/// <summary>
@@ -5773,7 +5779,7 @@ class Session : ViewModel<IAppSuiteApplication>
 			if (mosaicImageFrame is not null)
 			{
 				this.cachedMosaicImageFrame = null;
-				mosaicImageFrame.BitmapBuffer.UpdateColorSpace(renderedColorSpace);
+				mosaicImageFrame.BitmapBuffer.ColorSpace = renderedColorSpace;
 				if (this.Application.IsDebugMode)
 					this.Logger.LogTrace("Use cached mosaic image frame");
 			}
@@ -5861,7 +5867,7 @@ class Session : ViewModel<IAppSuiteApplication>
 				// update the image rendered before, its histograms are generated again for the region of source image which has changed
 				this.Logger.LogTrace("No need to render image again with same options");
 				var prevRenderedImageFrame = this.renderedImageFrame.AsNonNull();
-				prevRenderedImageFrame.BitmapBuffer.UpdateColorSpace(renderedColorSpace);
+				prevRenderedImageFrame.BitmapBuffer.ColorSpace = renderedColorSpace;
 				if (prevRenderedImageFrame.SourceRegion != sourceRegion)
 				{
 					prevRenderedImageFrame.SourceRegion = sourceRegion;
@@ -5874,7 +5880,7 @@ class Session : ViewModel<IAppSuiteApplication>
 			if (isColorSpaceConversionNeeded && !cancellationTokenSource.IsCancellationRequested)
 			{
 				var screenColorSpace = this.ScreenColorSpace;
-				if (this.IsColorSpaceManagementEnabled && !screenColorSpace.Equals(renderedColorSpace))
+				if (this.IsConversionToScreenColorSpaceNeeded(renderedColorSpace))
 					colorSpaceConvertedImageFrame = await this.ConvertColorSpaceAsync(renderedImageFrame ?? this.renderedImageFrame.AsNonNull(), renderedColorSpace, screenColorSpace, cancellationTokenSource.Token);
 			}
 		}
@@ -6069,7 +6075,11 @@ class Session : ViewModel<IAppSuiteApplication>
 			if (this.IsFilteringRenderedImageNeeded && !this.ShowUnfilteredImage)
 				return this.filteredImageFrame;
 			if (this.Settings.GetValueOrDefault(SettingKeys.ColorSpaceConversionTiming) == ColorSpaceConversionTiming.BeforeApplyingFilters)
-				return this.colorSpaceConvertedImageFrame;
+			{
+				// report the rendered image directly if there is no need to convert, but not if the conversion has failed
+				if (this.colorSpaceConvertedImageFrame is not null || this.IsConversionToScreenColorSpaceNeeded(this.ColorSpace))
+					return this.colorSpaceConvertedImageFrame;
+			}
 			return this.renderedImageFrame;
 		});
 		
@@ -6078,7 +6088,7 @@ class Session : ViewModel<IAppSuiteApplication>
 		if (imageFrame is not null && this.Settings.GetValueOrDefault(SettingKeys.ColorSpaceConversionTiming) == ColorSpaceConversionTiming.BeforeRenderingToDisplay)
 		{
 			var screenColorSpace = this.ScreenColorSpace;
-			if (this.IsColorSpaceManagementEnabled && !screenColorSpace.Equals(this.ColorSpace))
+			if (this.IsConversionToScreenColorSpaceNeeded(this.ColorSpace))
 			{
 				try
 				{
