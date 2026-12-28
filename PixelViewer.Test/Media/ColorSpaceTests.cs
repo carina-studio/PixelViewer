@@ -133,6 +133,40 @@ class ColorSpaceTests
 
 
 	/// <summary>
+	/// Test for rounding converted 8-bit and 16-bit colors to the nearest ones.
+	/// </summary>
+	[Test]
+	public void RoundingTest()
+	{
+		foreach (var (srcColorSpace, destColorSpace) in new[] { (ColorSpace.Srgb, ColorSpace.Display_P3), (ColorSpace.AdobeRGB_1998, ColorSpace.Srgb), (ColorSpace.Display_P3, ColorSpace.BT_2020) })
+		{
+			// compare with the conversion of normalized colors
+			var converter = srcColorSpace.CreateConverter(destColorSpace, false, false);
+			for (var i = 0; i <= 255; ++i)
+			{
+				var (r8, g8, b8) = converter.Convert((byte)i, (byte)128, (byte)(255 - i));
+				var (r, g, b) = converter.Convert(i / 255.0, 128 / 255.0, (255 - i) / 255.0);
+				Assert.That(r8, Is.EqualTo(r * 255).Within(0.51), $"8-bit R of {i} from {srcColorSpace} to {destColorSpace}.");
+				Assert.That(g8, Is.EqualTo(g * 255).Within(0.51), $"8-bit G of {i} from {srcColorSpace} to {destColorSpace}.");
+				Assert.That(b8, Is.EqualTo(b * 255).Within(0.51), $"8-bit B of {i} from {srcColorSpace} to {destColorSpace}.");
+			}
+
+			// keep black and white
+			Assert.That(converter.Convert(byte.MinValue, byte.MinValue, byte.MinValue), Is.EqualTo((byte.MinValue, byte.MinValue, byte.MinValue)));
+			Assert.That(converter.Convert(byte.MaxValue, byte.MaxValue, byte.MaxValue), Is.EqualTo((byte.MaxValue, byte.MaxValue, byte.MaxValue)));
+			Assert.That(converter.Convert(ushort.MinValue, ushort.MinValue, ushort.MinValue), Is.EqualTo((ushort.MinValue, ushort.MinValue, ushort.MinValue)));
+		}
+
+		// keep all colors if they are changed by neither the matrix nor the transfer
+		var nearestConverter = ColorSpace.Srgb.CreateConverter(ColorSpace.FromMatrixToXyz(ColorSpaceSource.Embedded, null, SKColorSpaceXyz.Srgb, SKColorSpaceTransferFn.Srgb, null), true, true);
+		for (var i = 0; i <= 255; ++i)
+			Assert.That(nearestConverter.Convert((byte)i, (byte)i, (byte)i), Is.EqualTo(((byte)i, (byte)i, (byte)i)));
+		for (var i = 0; i <= 65535; ++i)
+			Assert.That(nearestConverter.Convert((ushort)i, (ushort)i, (ushort)i).Item1, Is.EqualTo(i).Within(1));
+	}
+
+
+	/// <summary>
 	/// Test for converting color between same color spaces, which is needed only when the numerical transfer is skipped on one side.
 	/// </summary>
 	[Test]
@@ -163,4 +197,5 @@ class ColorSpaceTests
 		var (toLinearColor, _, _) = toLinearConverter.Convert(188 / 255.0, 188 / 255.0, 188 / 255.0);
 		Assert.That(toLinearColor, Is.EqualTo(128 / 255.0).Within(Tolerance8Bit));
 	}
+
 }

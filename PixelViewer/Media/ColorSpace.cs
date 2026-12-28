@@ -129,9 +129,9 @@ namespace Carina.PixelViewer.Media
             /// <inheritdoc/>
             public override (byte, byte, byte) Convert(byte r, byte g, byte b)
             {
-                var qR = (long)r << QuantizationBitsFrom8Bit;
-                var qG = (long)g << QuantizationBitsFrom8Bit;
-                var qB = (long)b << QuantizationBitsFrom8Bit;
+                var qR = Quantize(r);
+                var qG = Quantize(g);
+                var qB = Quantize(b);
                 if (!this.SkipSourceNumericalTransfer)
                 {
                     var transfer = this.srcNumericalTransferToLinear;
@@ -153,15 +153,15 @@ namespace Carina.PixelViewer.Media
                     qG = transfer(qG);
                     qB = transfer(qB);
                 }
-                return ((byte)(qR >> QuantizationBitsFrom8Bit), (byte)(qG >> QuantizationBitsFrom8Bit), (byte)(qB >> QuantizationBitsFrom8Bit));
+                return (DequantizeTo8Bit(qR), DequantizeTo8Bit(qG), DequantizeTo8Bit(qB));
             }
             
             /// <inheritdoc/>
             public override (ushort, ushort, ushort) Convert(ushort r, ushort g, ushort b)
             {
-                var qR = (long)r << QuantizationBitsFrom16Bit;
-                var qG = (long)g << QuantizationBitsFrom16Bit;
-                var qB = (long)b << QuantizationBitsFrom16Bit;
+                var qR = Quantize(r);
+                var qG = Quantize(g);
+                var qB = Quantize(b);
                 if (!this.SkipSourceNumericalTransfer)
                 {
                     var transfer = this.srcNumericalTransferToLinear;
@@ -183,7 +183,7 @@ namespace Carina.PixelViewer.Media
                     qG = transfer(qG);
                     qB = transfer(qB);
                 }
-                return ((ushort)(qR >> QuantizationBitsFrom16Bit), (ushort)(qG >> QuantizationBitsFrom16Bit), (ushort)(qB >> QuantizationBitsFrom16Bit));
+                return (DequantizeTo16Bit(qR), DequantizeTo16Bit(qG), DequantizeTo16Bit(qB));
             }
             
             /// <inheritdoc/>
@@ -769,6 +769,18 @@ namespace Carina.PixelViewer.Media
         /// Raise when custom name of one of custom color space has been changed.
         /// </summary>
         public static event EventHandler<ColorSpaceEventArgs>? CustomNameChanged;
+
+
+        // Convert quantized color to the nearest 16-bit color.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static ushort DequantizeTo16Bit(long color) =>
+            (ushort)((color * ushort.MaxValue + (QuantizationSteps >> 1)) >> QuantizationBits);
+
+
+        // Convert quantized color to the nearest 8-bit color.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static byte DequantizeTo8Bit(long color) =>
+            (byte)((color * byte.MaxValue + (QuantizationSteps >> 1)) >> QuantizationBits);
 
 
         /// <inheritdoc/>
@@ -1690,6 +1702,18 @@ namespace Carina.PixelViewer.Media
         /// Raised when property changed.
         /// </summary>
         public event PropertyChangedEventHandler? PropertyChanged;
+
+
+        // Quantize 8-bit color, the bits are repeated to map the maximum color to the maximum quantized one.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static long Quantize(byte color) =>
+            ((long)color << QuantizationBitsFrom8Bit) | ((long)color << (QuantizationBitsFrom8Bit - 8)) | ((long)color >> (16 - QuantizationBitsFrom8Bit));
+
+
+        // Quantize 16-bit color, the bits are repeated to map the maximum color to the maximum quantized one.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        static long Quantize(ushort color) =>
+            ((long)color << QuantizationBitsFrom16Bit) | ((long)color >> (16 - QuantizationBitsFrom16Bit));
 
 
         // Quantize color.
