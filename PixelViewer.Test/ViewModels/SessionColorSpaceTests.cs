@@ -5,6 +5,7 @@ using Carina.PixelViewer.ViewModels;
 using CarinaStudio;
 using CarinaStudio.Configuration;
 using NUnit.Framework;
+using SkiaSharp;
 using System;
 using System.IO;
 using System.Linq;
@@ -23,6 +24,18 @@ class SessionColorSpaceTests : BaseTests
 	const int ConditionTimeout = 10000;
 	const int ImageHeight = 24;
 	const int ImageWidth = 32;
+
+
+	// Static fields.
+	static readonly ColorSpace cameraColorSpace = ColorSpace.FromMatrixToXyz(
+		ColorSpaceSource.Embedded,
+		"Camera",
+		new SKColorSpaceXyz(
+			0.9f, 0.2f, 0.1f,
+			0.4f, 0.7f, 0.05f,
+			0.02f, 0.05f, 0.5f),
+		SKColorSpaceTransferFn.Linear,
+		null);
 
 
 	// Fields.
@@ -110,6 +123,7 @@ class SessionColorSpaceTests : BaseTests
 		// restore settings
 		this.Application.Settings.ResetValue(SettingKeys.ColorSpaceConversionTiming);
 		this.Application.Settings.ResetValue(SettingKeys.EnableColorSpaceManagement);
+		this.Application.Settings.ResetValue(SettingKeys.MaxRenderedImagesMemoryUsageMB);
 		this.Application.Settings.ResetValue(SettingKeys.ScreenColorSpaceName);
 
 		// delete files
@@ -161,12 +175,176 @@ class SessionColorSpaceTests : BaseTests
 	}
 
 
+	// Save the image by the given command and get the 8-bit color of its center with its color space, which is null if there is no color space in the file.
+	async Task<(int R, int G, int B, ColorSpace? ColorSpace)> SaveImageAsync(Session session, bool isFilteredImage)
+	{
+		// save
+		bool? isSucceeded = null;
+		void OnImageSavingCompleted(object? sender, Session.ImageSavingCompletedEventArgs e) => isSucceeded = e.IsSucceeded;
+		var parameters = new Session.ImageSavingParams { Encoder = new PngImageEncoder(), FileName = Path.Combine(this.directoryPath.AsNonNull(), $"{Guid.NewGuid()}.png") };
+		var command = isFilteredImage ? session.SaveFilteredImageCommand : session.SaveRenderedImageCommand;
+		Assert.That(await WaitForConditionAsync(() => command.CanExecute(parameters), ConditionTimeout), Is.True, "Image should be able to be saved.");
+		session.ImageSavingCompleted += OnImageSavingCompleted;
+		command.Execute(parameters);
+		Assert.That(await WaitForConditionAsync(() => isSucceeded is not null, ConditionTimeout), Is.True, "Saving should be completed.");
+		session.ImageSavingCompleted -= OnImageSavingCompleted;
+		Assert.That(isSucceeded, Is.True, "Image should be saved.");
+
+		// load
+		var data = await File.ReadAllBytesAsync(parameters.FileName, CancellationToken.None);
+		using var codec = SKCodec.Create(new MemoryStream(data));
+		using var bitmap = new SKBitmap(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul));
+		Assert.That(codec.GetPixels(bitmap.Info, bitmap.GetPixels()), Is.EqualTo(SKCodecResult.Success));
+		var color = bitmap.GetPixel(bitmap.Width >> 1, bitmap.Height >> 1);
+		var colorSpace = data.AsSpan().IndexOf("iCCP"u8) >= 0
+			? ColorSpace.FromSkiaColorSpace(ColorSpaceSource.Embedded, null, codec.Info.ColorSpace, null)
+			: null;
+		return (color.Red, color.Green, color.Blue, colorSpace);
+	}
+
+
+	/// <summary>
+	/// Test for saving the filtered image, whose colors should be same as the ones shown on the screen.
+	/// </summary>
+	[Test]
+	public void SavingFilteredImageTest([Values] ColorSpaceConversionTiming timing, [Values] bool useLinearColorSpace) => this.TestOnApplicationThread(async () =>
+	{
+		// open image and apply filter
+		var session = this.session.AsNonNull();
+		this.SetColorSpaceSettings(true, timing, ColorSpace.Display_P3);
+		await this.OpenImageAsync(session, 120, 100, 50);
+		session.UseLinearColorSpace = useLinearColorSpace;
+		session.RedColorAdjustment = 0.2;
+
+		// save the image in the color space known by other applications, colors are converted only if they are linear or converted before filtering
+		var isConvertedBeforeFiltering = timing == ColorSpaceConversionTiming.BeforeApplyingFilters;
+		await VerifyAsync(isConvertedBeforeFiltering ? ColorSpace.Display_P3 : ColorSpace.Srgb);
+
+		// save the image in the color space of camera
+		session.ColorSpace = cameraColorSpace;
+		await VerifyAsync(ColorSpace.Display_P3);
+
+		// save the image in another color space, the frame of the first filtered image is used again
+		session.ColorSpace = ColorSpace.AdobeRGB_1998;
+		await VerifyAsync(isConvertedBeforeFiltering ? ColorSpace.Display_P3 : ColorSpace.AdobeRGB_1998);
+
+		// save and compare with the image being shown
+		async Task VerifyAsync(ColorSpace colorSpace)
+		{
+			// wait for the image
+			await Task.Delay(1000);
+			Assert.That(await WaitForConditionAsync(() => !session.IsProcessingImage && session.RenderedImage is not null, ConditionTimeout), Is.True, "Image should be shown.");
+			var displayedColor = GetDisplayedColor(session).GetValueOrDefault();
+
+			// save
+			var (r, g, b, savedColorSpace) = await this.SaveImageAsync(session, true);
+			VerifyColorSpace(savedColorSpace, colorSpace);
+			(r, g, b) = colorSpace.CreateConverter(ColorSpace.Display_P3, false, false).Convert((byte)r, (byte)g, (byte)b);
+			VerifyColor((r, g, b), displayedColor);
+		}
+	});
+
+
+	/// <summary>
+	/// Test for saving the image which needs conversion of color space without enough memory.
+	/// </summary>
+	[Test]
+	public void SavingWithInsufficientMemoryTest() => this.TestOnApplicationThread(async () =>
+	{
+		// open image
+		var session = this.session.AsNonNull();
+		this.SetColorSpaceSettings(true, ColorSpaceConversionTiming.BeforeRenderingToDisplay, ColorSpace.Display_P3);
+		await this.OpenImageAsync(session, 60, 100, 50);
+		session.ColorSpace = cameraColorSpace;
+		var (r, g, b) = cameraColorSpace.CreateConverter(ColorSpace.Display_P3, false, false).Convert((byte)60, (byte)100, (byte)50);
+		Assert.That(await WaitForDisplayedColorAsync(session, r, g, b), Is.True);
+
+		// save
+		this.Application.Settings.SetValue(SettingKeys.MaxRenderedImagesMemoryUsageMB, 0);
+		var (savedR, savedG, savedB, colorSpace) = await this.SaveImageAsync(session, false);
+		VerifyColorSpace(colorSpace, ColorSpace.Display_P3);
+		VerifyColor((savedR, savedG, savedB), (r, g, b));
+	});
+
+
+	/// <summary>
+	/// Test for saving the rendered image in each color space.
+	/// </summary>
+	[Test]
+	public void SavingRenderedImageTest([Values] ColorSpaceConversionTiming timing) => this.TestOnApplicationThread(async () =>
+	{
+		// open image
+		var session = this.session.AsNonNull();
+		this.SetColorSpaceSettings(true, timing, ColorSpace.Srgb);
+		await this.OpenImageAsync(session, 60, 100, 50);
+
+		// built-in color spaces should be kept, others should be converted to Display P3
+		foreach (var (colorSpace, useLinearColorSpace, expectedColorSpace) in new[]
+		{
+			(ColorSpace.Srgb, false, ColorSpace.Srgb),
+			(ColorSpace.Srgb, true, ColorSpace.Srgb),
+			(ColorSpace.AdobeRGB_1998, false, ColorSpace.AdobeRGB_1998),
+			(ColorSpace.AdobeRGB_1998, true, ColorSpace.AdobeRGB_1998),
+			(cameraColorSpace, false, ColorSpace.Display_P3),
+			(cameraColorSpace, true, ColorSpace.Display_P3),
+		})
+		{
+			// change color space
+			session.ColorSpace = colorSpace;
+			session.UseLinearColorSpace = useLinearColorSpace;
+			var (r, g, b) = colorSpace.CreateConverter(ColorSpace.Srgb, useLinearColorSpace, false).Convert((byte)60, (byte)100, (byte)50);
+			Assert.That(await WaitForDisplayedColorAsync(session, r, g, b), Is.True, () => $"Color space of image should be changed, color: {GetDisplayedColor(session)}, expected: {(r, g, b)}.");
+
+			// save
+			var (savedR, savedG, savedB, savedColorSpace) = await this.SaveImageAsync(session, false);
+			VerifyColorSpace(savedColorSpace, expectedColorSpace);
+			(r, g, b) = colorSpace.CreateConverter(expectedColorSpace, useLinearColorSpace, false).Convert((byte)60, (byte)100, (byte)50);
+			VerifyColor((savedR, savedG, savedB), (r, g, b));
+		}
+	});
+
+
+	/// <summary>
+	/// Test for saving the image with color space management disabled.
+	/// </summary>
+	[Test]
+	public void SavingWithoutColorSpaceManagementTest() => this.TestOnApplicationThread(async () =>
+	{
+		var session = this.session.AsNonNull();
+		this.SetColorSpaceSettings(false, ColorSpaceConversionTiming.BeforeRenderingToDisplay, ColorSpace.Display_P3);
+		await this.OpenImageAsync(session, 60, 100, 50);
+		session.ColorSpace = cameraColorSpace;
+		session.UseLinearColorSpace = true;
+		Assert.That(await WaitForDisplayedColorAsync(session, 60, 100, 50), Is.True);
+		var (r, g, b, colorSpace) = await this.SaveImageAsync(session, false);
+		Assert.That(colorSpace, Is.Null, "There should be no color space in the file.");
+		Assert.That((r, g, b), Is.EqualTo((60, 100, 50)), "Pixels should be saved without conversion.");
+	});
+
+
 	// Change the settings of color space.
 	void SetColorSpaceSettings(bool isColorSpaceManagementEnabled, ColorSpaceConversionTiming timing, ColorSpace screenColorSpace)
 	{
 		this.Application.Settings.SetValue(SettingKeys.EnableColorSpaceManagement, isColorSpaceManagementEnabled);
 		this.Application.Settings.SetValue(SettingKeys.ColorSpaceConversionTiming, timing);
 		this.Application.Settings.SetValue(SettingKeys.ScreenColorSpaceName, screenColorSpace.Name);
+	}
+
+
+	// Check whether the colors are same, which may differ by the rounding of conversion.
+	static void VerifyColor((int R, int G, int B) color, (int R, int G, int B) expectedColor)
+	{
+		var maxDifference = Math.Max(Math.Abs(color.R - expectedColor.R), Math.Max(Math.Abs(color.G - expectedColor.G), Math.Abs(color.B - expectedColor.B)));
+		Assert.That(maxDifference, Is.LessThanOrEqualTo(2), $"Incorrect color: {color}, expected: {expectedColor}.");
+	}
+
+
+	// Check whether the color space loaded from file is almost same as the given built-in one.
+	static void VerifyColorSpace(ColorSpace? colorSpace, ColorSpace expectedColorSpace)
+	{
+		Assert.That(colorSpace, Is.Not.Null, "There should be a color space in the file.");
+		Assert.That(ColorSpace.TryGetBuiltInColorSpace(colorSpace.AsNonNull(), out var builtInColorSpace), Is.True, "Color space should be a built-in one.");
+		Assert.That(builtInColorSpace, Is.EqualTo(expectedColorSpace));
 	}
 
 

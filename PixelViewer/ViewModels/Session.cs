@@ -70,6 +70,7 @@ class Session : ViewModel<IAppSuiteApplication>
 			this.BitmapBuffer = source.BitmapBuffer.Share();
 			this.dataSize = source.dataSize;
 			this.FrameNumber = source.FrameNumber;
+			this.IsColorLinear = source.IsColorLinear;
 			this.memoryUsageToken = memoryUsageToken;
 			this.session = session;
 			this.SourceRegion = source.SourceRegion;
@@ -117,6 +118,9 @@ class Session : ViewModel<IAppSuiteApplication>
 
 		// Image renderer to render this frame.
 		public IImageRenderer? ImageRenderer { get; set; }
+
+		// Whether colors of this frame are linear no matter what the color space of its buffer is.
+		public bool IsColorLinear { get; set; }
 
 		// Plane options.
 		public IList<ImagePlaneOptions>? PlaneOptions { get; set; }
@@ -3250,6 +3254,8 @@ class Session : ViewModel<IAppSuiteApplication>
 		try
 		{
 			var filteredImageFrame = sourceImageFrame.AsNonNull();
+			filteredImageFrame.BitmapBuffer.ColorSpace = renderedImageFrame.BitmapBuffer.ColorSpace;
+			filteredImageFrame.IsColorLinear = renderedImageFrame.IsColorLinear;
 			filteredImageFrame.SourceRegion = renderedImageFrame.SourceRegion;
 			using var sourceRegionBitmapBuffer = filteredImageFrame.ShareSourceRegion();
 			filteredImageFrame.Histograms = await BitmapHistograms.CreateAsync(sourceRegionBitmapBuffer, this.SourceImageEffectiveBits, cancellationTokenSource.Token);
@@ -5691,6 +5697,7 @@ class Session : ViewModel<IAppSuiteApplication>
 
         // check color space
         var renderedColorSpace = this.IsColorSpaceManagementEnabled ? this.ColorSpace : ColorSpace.Default;
+		var isRenderedColorLinear = this.IsColorSpaceManagementEnabled && this.UseLinearColorSpace;
 
 		// check whether rendering is needed or not, rendering by an edited renderer is forced because the parameters below cannot tell that the image it generates has changed
 		var isRenderingNeeded = this.isImageRenderingForced || (this.renderedImageFrame?.Let(it =>
@@ -5858,6 +5865,7 @@ class Session : ViewModel<IAppSuiteApplication>
 
 				// update state of rendered image
 				renderedImageFrame.ImageRenderer = imageRenderer;
+				renderedImageFrame.IsColorLinear = isRenderedColorLinear;
 				renderedImageFrame.RenderingOptions = renderingOptions;
 				renderedImageFrame.PlaneOptions = planeOptionsList;
 				renderedImageFrame.SourceRegion = sourceRegion;
@@ -5868,6 +5876,7 @@ class Session : ViewModel<IAppSuiteApplication>
 				this.Logger.LogTrace("No need to render image again with same options");
 				var prevRenderedImageFrame = this.renderedImageFrame.AsNonNull();
 				prevRenderedImageFrame.BitmapBuffer.ColorSpace = renderedColorSpace;
+				prevRenderedImageFrame.IsColorLinear = isRenderedColorLinear;
 				if (prevRenderedImageFrame.SourceRegion != sourceRegion)
 				{
 					prevRenderedImageFrame.SourceRegion = sourceRegion;
@@ -7180,17 +7189,17 @@ class Session : ViewModel<IAppSuiteApplication>
 			return false;
 		if (!this.canSaveFilteredImage.Value)
 			return false;
-		
+		var filteredImageFrame = this.filteredImageFrame;
+		if (filteredImageFrame is null)
+		{
+			this.Logger.LogError("No filtered image to save");
+			return false;
+		}
+
 		// select color space
 		var options = parameters.Options;
-		if (!this.Settings.GetValueOrDefault(SettingKeys.EnableColorSpaceManagement))
-			options.ColorSpace = null;
-		else if (options.ColorSpace is null)
-		{
-			options.ColorSpace = this.Settings.GetValueOrDefault(SettingKeys.ColorSpaceConversionTiming) == ColorSpaceConversionTiming.BeforeRenderingToDisplay 
-				? this.ColorSpace 
-				: this.ScreenColorSpace;
-		}
+		options.ColorSpace = this.SelectOutputColorSpace(filteredImageFrame, options.ColorSpace);
+		options.IsSourceColorLinear = filteredImageFrame.IsColorLinear;
 
 		// save image
 		var encoder = parameters.Encoder;
@@ -7205,7 +7214,6 @@ class Session : ViewModel<IAppSuiteApplication>
 		this.SetValue(IsSavingFilteredImageProp, true);
 		try
 		{
-			var filteredImageFrame = this.filteredImageFrame.AsNonNull();
 			using var sourceRegionBitmapBuffer = filteredImageFrame.ShareSourceRegion();
 			using IBitmapBuffer bufferToEncode = flipX || flipY || filteredImageFrame.SourceRegion is not null
 				? sourceRegionBitmapBuffer.Flip(flipX, flipY)
@@ -7286,10 +7294,8 @@ class Session : ViewModel<IAppSuiteApplication>
 
 		// select color space
 		var options = parameters.Options;
-		if (!this.Settings.GetValueOrDefault(SettingKeys.EnableColorSpaceManagement))
-			options.ColorSpace = null;
-		else if (options.ColorSpace is null)
-			options.ColorSpace = this.ColorSpace;
+		options.ColorSpace = this.SelectOutputColorSpace(renderedImageFrame, options.ColorSpace);
+		options.IsSourceColorLinear = renderedImageFrame.IsColorLinear;
 
 		// save image
 		var encoder = parameters.Encoder;
@@ -7665,6 +7671,15 @@ class Session : ViewModel<IAppSuiteApplication>
 			return this.colorSpaceConvertedImageFrame;
 		}
 		return this.renderedImageFrame;
+	}
+
+
+	// Select the color space to export the given frame in, or return null to export its pixels without color space. The colors are exported in the preferred color space if there is one, otherwise in a color space which other applications know.
+	ColorSpace? SelectOutputColorSpace(ImageFrame imageFrame, ColorSpace? preferredColorSpace)
+	{
+		if (!this.Settings.GetValueOrDefault(SettingKeys.EnableColorSpaceManagement))
+			return null;
+		return preferredColorSpace ?? imageFrame.BitmapBuffer.ColorSpace.SelectOutputColorSpace();
 	}
 
 

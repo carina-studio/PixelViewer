@@ -47,6 +47,7 @@
 + Removed the options of brightness and contrast adjustment functions.
 
 ## Bug Fixing
++ Fixed the incorrect colors of camera raw images saved as `JPEG`, `PNG` or `TIFF` file.
 + Fixed the `Treat as Linear Color Space` option having no effect when the color space of image is same as the one of screen.
 + Fixed image not being shown when color space conversion is performed before applying filters but is not needed.
 + Fixed colors of image not being updated after the color space of screen changes.

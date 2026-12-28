@@ -30,39 +30,14 @@ abstract class BaseImageEncoder : IImageEncoder
     }
 
 
-    // Convert the image to the color space to be saved, or share the image if conversion is not needed.
-    async Task<IBitmapBuffer> ConvertToOutputColorSpaceAsync(IBitmapBuffer bitmapBuffer, ImageEncodingOptions options, CancellationToken cancellationToken)
-    {
-        // use the image directly
-        var colorSpace = options.ColorSpace;
-        if (colorSpace is null
-            || !this.IsColorSpaceSupported
-            || !bitmapBuffer.ColorSpace.IsConversionNeeded(colorSpace, options.IsSourceColorLinear, false))
-        {
-            return bitmapBuffer.Share();
-        }
-
-        // convert
-        var convertedBitmapBuffer = new BitmapBuffer(bitmapBuffer.Format, colorSpace, bitmapBuffer.Width, bitmapBuffer.Height);
-        try
-        {
-            await bitmapBuffer.ConvertToColorSpaceAsync(convertedBitmapBuffer, options.IsSourceColorLinear, false, cancellationToken);
-            return convertedBitmapBuffer;
-        }
-        catch
-        {
-            convertedBitmapBuffer.Dispose();
-            throw;
-        }
-    }
-
-
     /// <inheritdoc/>
     public async Task EncodeAsync(IBitmapBuffer bitmapBuffer, IStreamProvider outputStreamProvider, ImageEncodingOptions options, CancellationToken cancellationToken)
     {
         // convert color space before opening the stream to prevent clearing the existing file if the conversion fails
         using var sharedBitmapBuffer = bitmapBuffer.Share();
-        using var bitmapBufferToEncode = await this.ConvertToOutputColorSpaceAsync(sharedBitmapBuffer, options, cancellationToken);
+        using var bitmapBufferToEncode = options.ColorSpace is not null && this.IsColorSpaceSupported
+            ? await sharedBitmapBuffer.ConvertToColorSpaceAsync(options.ColorSpace, options.IsSourceColorLinear, false, cancellationToken)
+            : sharedBitmapBuffer.Share();
 
         // open stream
         var stream = await outputStreamProvider.OpenStreamAsync(StreamAccess.ReadWrite, cancellationToken);

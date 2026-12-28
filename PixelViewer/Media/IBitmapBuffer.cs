@@ -170,6 +170,36 @@ namespace Carina.PixelViewer.Media
 
 
 		/// <summary>
+		/// Convert color space of <paramref name="bitmapBuffer"/> to <paramref name="colorSpace"/>.
+		/// </summary>
+		/// <param name="bitmapBuffer">Source <see cref="IBitmapBuffer"/>.</param>
+		/// <param name="colorSpace">Color space to convert to.</param>
+		/// <param name="useLinearSourceColorSpace">True to treat colors of source as linear colors.</param>
+		/// <param name="useLinearTargetColorSpace">True to get linear colors as result.</param>
+		/// <param name="cancellationToken">Cancellation token.</param>
+		/// <returns>Task of conversion. The result is a new <see cref="IBitmapBuffer"/>, or a shared instance of source if conversion is not needed.</returns>
+		public static async Task<IBitmapBuffer> ConvertToColorSpaceAsync(this IBitmapBuffer bitmapBuffer, ColorSpace colorSpace, bool useLinearSourceColorSpace, bool useLinearTargetColorSpace, CancellationToken cancellationToken)
+		{
+			// use the bitmap directly
+			if (!bitmapBuffer.ColorSpace.IsConversionNeeded(colorSpace, useLinearSourceColorSpace, useLinearTargetColorSpace))
+				return bitmapBuffer.Share();
+
+			// convert
+			var resultBitmapBuffer = new BitmapBuffer(bitmapBuffer.Format, colorSpace, bitmapBuffer.Width, bitmapBuffer.Height);
+			try
+			{
+				await bitmapBuffer.ConvertToColorSpaceAsync(resultBitmapBuffer, useLinearSourceColorSpace, useLinearTargetColorSpace, cancellationToken);
+				return resultBitmapBuffer;
+			}
+			catch
+			{
+				resultBitmapBuffer.Dispose();
+				throw;
+			}
+		}
+
+
+		/// <summary>
 		/// Convert color space of <paramref name="bitmapBuffer"/> to the color space of <paramref name="resultBitmapBuffer"/>.
 		/// </summary>
 		/// <param name="bitmapBuffer">Source <see cref="IBitmapBuffer"/>.</param>
