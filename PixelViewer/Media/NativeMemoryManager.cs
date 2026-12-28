@@ -31,8 +31,10 @@ sealed unsafe class NativeMemoryManager : MemoryManager<byte>
 	}
 
 
-	// Finalizer.
+	// Finalizer. It only frees the memory of an instance which has never been disposed. Code reading the memory through a Span keeps the owner of the instance alive until it completes, so the memory cannot be freed while the Span is in use.
+#pragma warning disable CA2015
 	~NativeMemoryManager() => this.Free();
+#pragma warning restore CA2015
 
 
 	// Add a reference to the memory, or throw if it has been freed.

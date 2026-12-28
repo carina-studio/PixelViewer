@@ -247,8 +247,9 @@ class SyncViewMathTests
 		var center = new Point(offset.X + viewportSize.Width / 2 - imagePosition.X, offset.Y + viewportSize.Height / 2 - imagePosition.Y);
 		var relativeCenter = SyncViewMath.GetRelativeCenter(center, imageSize);
 		Assert.That(relativeCenter, Is.Not.Null);
-		Assert.That(relativeCenter.Value.X, Is.EqualTo(0.4).Within(0.0001));
-		Assert.That(relativeCenter.Value.Y, Is.EqualTo(0.6).Within(0.0001));
+		var relativeCenterValue = relativeCenter.GetValueOrDefault();
+		Assert.That(relativeCenterValue.X, Is.EqualTo(0.4).Within(0.0001));
+		Assert.That(relativeCenterValue.Y, Is.EqualTo(0.6).Within(0.0001));
 	}
 
 

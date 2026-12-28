@@ -78,7 +78,8 @@ class LensShadingMapTests : BaseTests
 		var sameMap = new LensShadingMap(0, 0, 16, 8, 2, 2, 3, 2, 0, 0, 0.5, 1, gains);
 		Assert.That(map.Equals(sameMap), Is.True, "Maps with same parameters should be equal.");
 		Assert.That(map.GetHashCode(), Is.EqualTo(sameMap.GetHashCode()), "Maps with same parameters should have same hash code.");
-		Assert.That(Equals(map, null), Is.False, "Map should not be equal to null.");
+		LensShadingMap? nullMap = null;
+		Assert.That(map.Equals(nullMap), Is.False, "Map should not be equal to null.");
 
 		// difference of each parameter is reported
 		var differentGains = (float[])gains.Clone();

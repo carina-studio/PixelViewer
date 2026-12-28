@@ -353,7 +353,7 @@ namespace Carina.PixelViewer.Test.ViewModels
 				{
 					ImageRenderers.TryFindByFormatName(formatName, out var renderer);
 					Assert.That(renderer, Is.Not.Null, $"Renderer of {formatName} should be found.");
-					session.ImageRenderer = renderer;
+					session.ImageRenderer = renderer.AsNonNull();
 				}
 				void SetValues(double baseExposure, double gain)
 				{
@@ -893,7 +893,7 @@ namespace Carina.PixelViewer.Test.ViewModels
 					});
 					session.Profile = profile;
 					Assert.That(session.HasLensShading, Is.True, "Lens shading of the profile should be reported.");
-					session.ImageRenderer = luminanceRenderer;
+					session.ImageRenderer = luminanceRenderer.AsNonNull();
 					Assert.That(session.HasLensShading, Is.False, "Lens shading should not be reported for the renderer which does not render a mosaic.");
 					session.ImageRenderer = renderer;
 					Assert.That(session.HasLensShading, Is.True, "Lens shading should be reported again for the renderer which renders a mosaic.");
@@ -1712,9 +1712,9 @@ namespace Carina.PixelViewer.Test.ViewModels
 					});
 					session.Profile = profile;
 					Assert.That(session.HasToneCurve, Is.True, "Tone curve of the profile should be reported.");
-					session.ImageRenderer = luminanceRenderer;
+					session.ImageRenderer = luminanceRenderer.AsNonNull();
 					Assert.That(session.HasToneCurve, Is.False, "Tone curve should not be reported for the renderer which renders neither a mosaic nor colors of RGB.");
-					session.ImageRenderer = rgbRenderer;
+					session.ImageRenderer = rgbRenderer.AsNonNull();
 					Assert.That(session.HasToneCurve, Is.True, "Tone curve should be reported for the renderer which renders colors of RGB.");
 					session.ImageRenderer = renderer;
 					Assert.That(session.HasToneCurve, Is.True, "Tone curve should be reported again for the renderer which renders a mosaic.");
