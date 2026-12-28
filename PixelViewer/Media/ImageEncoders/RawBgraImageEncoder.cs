@@ -15,6 +15,10 @@ class RawBgraImageEncoder : BaseImageEncoder
     { }
 
 
+    /// <inheritdoc/>
+    public override bool IsColorSpaceSupported => false;
+
+
     // Encode.
     protected override void OnEncode(IBitmapBuffer bitmapBuffer, Stream stream, ImageEncodingOptions options, CancellationToken cancellationToken)
     {

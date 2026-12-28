@@ -2155,6 +2155,15 @@ namespace Carina.PixelViewer.Media
 
 
         /// <summary>
+        /// Select the default color space to save the image which is in this color space.
+        /// </summary>
+        /// <returns>This color space if it is almost same as one of built-in color spaces, or <see cref="Display_P3"/> otherwise.</returns>
+        /// <remarks>Other color spaces, such as the ones of cameras, may be linear, which causes banding in 8-bit image, or have white point other than D50, which is handled differently between applications.</remarks>
+        public ColorSpace SelectOutputColorSpace() =>
+            TryGetBuiltInColorSpace(this, out _) ? this : Display_P3;
+
+
+        /// <summary>
         /// Get source of color space.
         /// </summary>
         public ColorSpaceSource Source { get; }

@@ -30,11 +30,41 @@ abstract class BaseImageEncoder : IImageEncoder
     }
 
 
+    // Convert the image to the color space to be saved, or share the image if conversion is not needed.
+    async Task<IBitmapBuffer> ConvertToOutputColorSpaceAsync(IBitmapBuffer bitmapBuffer, ImageEncodingOptions options, CancellationToken cancellationToken)
+    {
+        // use the image directly
+        var colorSpace = options.ColorSpace;
+        if (colorSpace is null
+            || !this.IsColorSpaceSupported
+            || !bitmapBuffer.ColorSpace.IsConversionNeeded(colorSpace, options.IsSourceColorLinear, false))
+        {
+            return bitmapBuffer.Share();
+        }
+
+        // convert
+        var convertedBitmapBuffer = new BitmapBuffer(bitmapBuffer.Format, colorSpace, bitmapBuffer.Width, bitmapBuffer.Height);
+        try
+        {
+            await bitmapBuffer.ConvertToColorSpaceAsync(convertedBitmapBuffer, options.IsSourceColorLinear, false, cancellationToken);
+            return convertedBitmapBuffer;
+        }
+        catch
+        {
+            convertedBitmapBuffer.Dispose();
+            throw;
+        }
+    }
+
+
     /// <inheritdoc/>
     public async Task EncodeAsync(IBitmapBuffer bitmapBuffer, IStreamProvider outputStreamProvider, ImageEncodingOptions options, CancellationToken cancellationToken)
     {
-        // open stream
+        // convert color space before opening the stream to prevent clearing the existing file if the conversion fails
         using var sharedBitmapBuffer = bitmapBuffer.Share();
+        using var bitmapBufferToEncode = await this.ConvertToOutputColorSpaceAsync(sharedBitmapBuffer, options, cancellationToken);
+
+        // open stream
         var stream = await outputStreamProvider.OpenStreamAsync(StreamAccess.ReadWrite, cancellationToken);
         if (cancellationToken.IsCancellationRequested)
         {
@@ -52,7 +82,7 @@ abstract class BaseImageEncoder : IImageEncoder
         // encode
         try
         {
-            await EncodingTaskFactory.StartNew(() => this.OnEncode(sharedBitmapBuffer, stream, options, cancellationToken), cancellationToken);
+            await EncodingTaskFactory.StartNew(() => this.OnEncode(bitmapBufferToEncode, stream, options, cancellationToken), cancellationToken);
         }
         catch (Exception ex)
         {
@@ -78,6 +108,10 @@ abstract class BaseImageEncoder : IImageEncoder
     public FileFormat Format { get; }
 
 
+    /// <inheritdoc/>
+    public virtual bool IsColorSpaceSupported => true;
+
+
     /// <summary>
     /// Get the <see cref="ILogger"/> of the encoder.
     /// </summary>
@@ -98,7 +132,7 @@ abstract class BaseImageEncoder : IImageEncoder
     /// <summary>
     /// Called to encode image and write to stream.
     /// </summary>
-    /// <param name="bitmapBuffer"><see cref="IBitmapBuffer"/> contains data of image to be encoded.</param>
+    /// <param name="bitmapBuffer"><see cref="IBitmapBuffer"/> contains data of image to be encoded, which has been converted to the color space to be saved.</param>
     /// <param name="stream"><see cref="Stream"/> to write encoded data to.</param>
     /// <param name="options">Options.</param>
     /// <param name="cancellationToken">Cancellation token.</param>

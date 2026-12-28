@@ -198,4 +198,29 @@ class ColorSpaceTests
 		Assert.That(toLinearColor, Is.EqualTo(128 / 255.0).Within(Tolerance8Bit));
 	}
 
+
+	/// <summary>
+	/// Test for selecting the default color space to save image.
+	/// </summary>
+	[Test]
+	public void SelectingOutputColorSpaceTest()
+	{
+		// keep built-in color spaces, and the embedded ones which are almost same as them
+		foreach (var colorSpace in ColorSpace.BuiltInColorSpaces)
+			Assert.That(colorSpace.SelectOutputColorSpace(), Is.SameAs(colorSpace));
+		var embeddedSrgb = ColorSpace.FromMatrixToXyz(ColorSpaceSource.Embedded, "sRGB", SKColorSpaceXyz.Srgb, SKColorSpaceTransferFn.Srgb, null);
+		Assert.That(embeddedSrgb.SelectOutputColorSpace(), Is.SameAs(embeddedSrgb));
+
+		// convert from linear color spaces, even if the primaries are the ones of a built-in color space
+		Assert.That(CreateOffDiagonalLinearColorSpace().SelectOutputColorSpace(), Is.SameAs(ColorSpace.Display_P3));
+		var linearSrgb = ColorSpace.FromMatrixToXyz(ColorSpaceSource.Embedded, "Linear sRGB", SKColorSpaceXyz.Srgb, SKColorSpaceTransferFn.Linear, null);
+		Assert.That(linearSrgb.SelectOutputColorSpace(), Is.SameAs(ColorSpace.Display_P3));
+
+		// convert from non-linear color spaces with unknown primaries, no matter where they come from
+		foreach (var source in new[] { ColorSpaceSource.Embedded, ColorSpaceSource.SystemDefined, ColorSpaceSource.UserDefined })
+		{
+			var colorSpace = ColorSpace.FromMatrixToXyz(source, "Unknown", offDiagonalMatrixToXyz, SKColorSpaceTransferFn.Srgb, null);
+			Assert.That(colorSpace.SelectOutputColorSpace(), Is.SameAs(ColorSpace.Display_P3), $"Color space from {source}.");
+		}
+	}
 }

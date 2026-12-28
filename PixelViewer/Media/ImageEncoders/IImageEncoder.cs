@@ -27,6 +27,13 @@ interface IImageEncoder
 
 
     /// <summary>
+    /// Check whether color space of image can be saved by this encoder or not.
+    /// </summary>
+    /// <remarks>If color space is not supported, <see cref="ImageEncodingOptions.ColorSpace"/> will be ignored and the pixels will be saved without conversion.</remarks>
+    bool IsColorSpaceSupported { get; }
+
+
+    /// <summary>
     /// Get unique name of encoder.
     /// </summary>
     string Name { get; }
@@ -39,9 +46,16 @@ interface IImageEncoder
 struct ImageEncodingOptions
 {
     /// <summary>
-    /// Color space.
+    /// Color space of saved image, or Null to save the pixels without conversion and color space.
     /// </summary>
+    /// <remarks>The pixels will be converted from <see cref="IBitmapBuffer.ColorSpace"/> if needed.</remarks>
     public ColorSpace? ColorSpace { get; set; }
+
+
+    /// <summary>
+    /// Whether colors of the image to be encoded are linear no matter what its <see cref="IBitmapBuffer.ColorSpace"/> is.
+    /// </summary>
+    public bool IsSourceColorLinear { get; set; }
 
 
     /// <summary>
