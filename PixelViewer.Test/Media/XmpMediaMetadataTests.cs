@@ -18,6 +18,8 @@ class XmpMediaMetadataTests
 		+ "xmlns:aux=\"http://ns.adobe.com/exif/1.0/aux/\" "
 		+ "xmlns:dc=\"http://purl.org/dc/elements/1.1/\" "
 		+ "xmlns:exif=\"http://ns.adobe.com/exif/1.0/\" "
+		+ "xmlns:crs=\"http://ns.adobe.com/camera-raw-settings/1.0/\" "
+		+ "xmlns:Iptc4xmpExt=\"http://iptc.org/std/Iptc4xmpExt/2008-02-29/\" "
 		+ "xmlns:exifEX=\"http://cipa.jp/exif/1.0/\" "
 		+ "xmlns:photoshop=\"http://ns.adobe.com/photoshop/1.0/\" "
 		+ "xmlns:tiff=\"http://ns.adobe.com/tiff/1.0/\" "
@@ -189,6 +191,23 @@ class XmpMediaMetadataTests
 
 
 	/// <summary>
+	/// Test for keeping the document which the metadata is parsed from.
+	/// </summary>
+	[Test]
+	public void DocumentKeepingTest()
+	{
+		// check that the document keeps the structured value which cannot be got from the metadata
+		var data = BuildXmpData("", "<Iptc4xmpExt:LocationShown><rdf:Bag><rdf:li Iptc4xmpExt:City=\"Taipei\"/></rdf:Bag></Iptc4xmpExt:LocationShown>");
+		var metadata = CreateMetadata(data);
+		Assert.That(metadata.Document, Is.Not.Null);
+		Assert.That(metadata.Document.AsNonNull().ToString(), Does.Contain("Taipei"));
+
+		// check that there is no document when the metadata is not parsed from XMP data
+		Assert.That(new XmpMediaMetadata().Document, Is.Null);
+	}
+
+
+	/// <summary>
 	/// Test for rejecting the document which declares a document type.
 	/// </summary>
 	[Test]
@@ -202,6 +221,43 @@ class XmpMediaMetadataTests
 		data = "<!DOCTYPE rdf:RDF [<!ENTITY payload SYSTEM \"file:///etc/passwd\">]>" + BuildXmpData("", "<tiff:Make>&payload;</tiff:Make>");
 		Assert.That(XmpMediaMetadata.TryCreate(data, out _), Is.False);
 	}
+
+
+	/// <summary>
+	/// Test for checking whether the metadata tells the geo-location or not.
+	/// </summary>
+	[TestCase("exif:GPSLatitude=\"25,2.5N\" exif:GPSLongitude=\"121,33.1E\"", "", true)]
+	[TestCase("exif:GPSLatitude=\"25,2.5N\"", "", false)]
+	[TestCase("exif:GPSVersionID=\"2.3.0.0\"", "", false)]
+	[TestCase("photoshop:City=\"Taipei\"", "", true)]
+	[TestCase("photoshop:City=\"\"", "", false)]
+	[TestCase("", "<Iptc4xmpExt:LocationShown><rdf:Bag><rdf:li Iptc4xmpExt:City=\"Taipei\"/></rdf:Bag></Iptc4xmpExt:LocationShown>", true)]
+	[TestCase("", "<Iptc4xmpExt:LocationShown><rdf:Bag><rdf:li rdf:parseType=\"Resource\"><Iptc4xmpExt:City>Taipei</Iptc4xmpExt:City></rdf:li></rdf:Bag></Iptc4xmpExt:LocationShown>", true)]
+	[TestCase("", "<Iptc4xmpExt:LocationShown><rdf:Bag/></Iptc4xmpExt:LocationShown>", false)]
+	public void GeoLocationCheckingTest(string attributes, string elements, bool hasGeoLocation)
+	{
+		// check with a property which makes the metadata always available
+		var metadata = CreateMetadata(BuildXmpData($"xmp:CreatorTool=\"Test\" {attributes}", elements));
+		Assert.That(metadata.HasGeoLocation, Is.EqualTo(hasGeoLocation));
+
+		// check that the geo-location is worth keeping only when it is available
+		Assert.That(metadata.HasContentToKeep, Is.EqualTo(hasGeoLocation));
+	}
+
+
+	/// <summary>
+	/// Test for checking whether the metadata has content to keep or not.
+	/// </summary>
+	[TestCase("tiff:Make=\"Nikon\"", true)]
+	[TestCase("tiff:Orientation=\"6\"", false)]
+	[TestCase("exif:PixelXDimension=\"8256\"", false)]
+	[TestCase("exif:FNumber=\"28/10\"", true)]
+	[TestCase("xmp:CreatorTool=\"Test\"", false)]
+	[TestCase("xmp:Rating=\"5\"", true)]
+	[TestCase("crs:Exposure2012=\"+1.00\"", false)]
+	[TestCase("xmpMM:DocumentID=\"1\"", false)]
+	public void HavingContentToKeepTest(string attributes, bool hasContentToKeep) =>
+		Assert.That(CreateMetadata(BuildXmpData(attributes, "")).HasContentToKeep, Is.EqualTo(hasContentToKeep));
 
 
 	/// <summary>

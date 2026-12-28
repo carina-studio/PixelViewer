@@ -1,10 +1,12 @@
 using CarinaStudio.Collections;
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace Carina.PixelViewer.Media;
 
@@ -15,35 +17,150 @@ namespace Carina.PixelViewer.Media;
 /// <remarks>The instance is not thread-safe, it should be completely set-up before being shared with other threads.</remarks>
 class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
 {
+    /// <summary>
+    /// Entry of IFD which is kept by the metadata.
+    /// </summary>
+    /// <param name="IfdName">Name of IFD which the entry belongs to.</param>
+    /// <param name="TagId">ID of tag of the entry.</param>
+    /// <param name="Type">Type of data of the entry.</param>
+    /// <param name="Data">Data of the entry in little-endian, no matter which byte ordering is used by the source of media.</param>
+    public readonly record struct Entry(string IfdName, ushort TagId, IfdEntryType Type, ReadOnlyMemory<byte> Data)
+    {
+        /// <summary>
+        /// Get number of values which are kept by the entry.
+        /// </summary>
+        public int Count => this.Data.Length / GetValueSize(this.Type);
+    }
+
+
     // Constants.
     const ushort ApertureValueTagId = 0x9202;
+    const ushort ArtistTagId = 0x013b;
+    const ushort CfaPatternTagId = 0xa302;
+    const ushort ColorSpaceTagId = 0xa001;
+    const ushort ComponentsConfigurationTagId = 0x9101;
+    const ushort CompressedBitsPerPixelTagId = 0x9102;
+    const ushort CopyrightTagId = 0x8298;
     const ushort DateTimeOriginalTagId = 0x9003;
     const ushort DateTimeTagId = 0x0132;
+    const ushort DeviceSettingDescriptionTagId = 0xa40b;
     const ushort ExifIfdPointerTagId = 0x8769;
+    const ushort ExifVersionTagId = 0x9000;
     const ushort ExposureTimeTagId = 0x829a;
+    const ushort FlashpixVersionTagId = 0xa000;
     const ushort FNumberTagId = 0x829d;
     const ushort FocalLengthIn35mmFilmTagId = 0xa405;
     const ushort FocalLengthTagId = 0x920a;
+    const ushort FocalPlaneResolutionUnitTagId = 0xa210;
+    const ushort FocalPlaneXResolutionTagId = 0xa20e;
+    const ushort FocalPlaneYResolutionTagId = 0xa20f;
+    const ushort GammaTagId = 0xa500;
+    const ushort GpsIfdPointerTagId = 0x8825;
+    const ushort GpsLatitudeTagId = 0x0002;
+    const ushort GpsLongitudeTagId = 0x0004;
+    const ushort HostComputerTagId = 0x013c;
+    const ushort ImageDescriptionTagId = 0x010e;
+    const ushort InteroperabilityIfdPointerTagId = 0xa005;
     const ushort LensMakeTagId = 0xa433;
     const ushort LensModelTagId = 0xa434;
+    const ushort MakerNoteTagId = 0x927c;
     const ushort MakeTagId = 0x010f;
     const double MaxApertureValue = 20;
     const int MaxEntryCountToRead = 4096;
+    const int MaxEntryDataSize = 0xffff;
     const double MaxExposureTimeSeconds = 86400;
-    const int MaxStringDataSize = 4096;
+    const int MaxTotalEntryDataSize = 1 << 20;
     const int MaxXmpDataSize = 2 << 20;
     const ushort ModelTagId = 0x0110;
+    const ushort OecfTagId = 0x8828;
+    const ushort OffsetSchemaTagId = 0xea1d;
     const ushort OffsetTimeOriginalTagId = 0x9011;
     const ushort OffsetTimeTagId = 0x9010;
+    const ushort PaddingTagId = 0xea1c;
     const ushort PhotographicSensitivityTagId = 0x8827;
+    const ushort PixelXDimensionTagId = 0xa002;
+    const ushort PixelYDimensionTagId = 0xa003;
+    const ushort RatingPercentTagId = 0x4749;
+    const ushort RatingTagId = 0x4746;
     const ushort SoftwareTagId = 0x0131;
+    const ushort SpatialFrequencyResponseTagId = 0xa20c;
+    const ushort SubjectAreaTagId = 0x9214;
+    const ushort SubjectLocationTagId = 0xa214;
     const ushort SubSecTimeOriginalTagId = 0x9291;
     const ushort UniqueCameraModelTagId = 0xc614;
+    const int UserCommentCharacterCodeSize = 8;
+    const ushort UserCommentTagId = 0x9286;
     const ushort XmpTagId = 0x02bc;
+    const ushort XpAuthorTagId = 0x9c9d;
+    const ushort XpCommentTagId = 0x9c9c;
+    const ushort XpKeywordsTagId = 0x9c9e;
+    const ushort XpSubjectTagId = 0x9c9f;
+    const ushort XpTitleTagId = 0x9c9b;
+
+
+    // Static fields.
+    // Tags of the Exif IFD which are also taken from the first IFD, where some phones place them in DNG files.
+    static readonly HashSet<ushort> captureInfoTagIds =
+    [
+        DateTimeOriginalTagId,
+        ExposureTimeTagId,
+        FNumberTagId,
+        FocalLengthTagId,
+        PhotographicSensitivityTagId,
+    ];
+    // Tags of the first IFD to be kept. Only the known tags are taken because the first IFD of a raw file mostly describes its raw data.
+    static readonly HashSet<ushort> defaultIfdTagIds =
+    [
+        ArtistTagId,
+        CopyrightTagId,
+        DateTimeTagId,
+        HostComputerTagId,
+        ImageDescriptionTagId,
+        MakeTagId,
+        ModelTagId,
+        RatingPercentTagId,
+        RatingTagId,
+        SoftwareTagId,
+        UniqueCameraModelTagId,
+        XmpTagId,
+        XpAuthorTagId,
+        XpCommentTagId,
+        XpKeywordsTagId,
+        XpSubjectTagId,
+        XpTitleTagId,
+    ];
+    // Tags of the Exif IFD not to be kept, which describe the pixels or encoding of the source, or refer to data by its position in the source.
+    static readonly HashSet<ushort> ignoredExifIfdTagIds =
+    [
+        CfaPatternTagId,
+        ColorSpaceTagId,
+        ComponentsConfigurationTagId,
+        CompressedBitsPerPixelTagId,
+        DeviceSettingDescriptionTagId,
+        ExifIfdPointerTagId,
+        ExifVersionTagId,
+        FlashpixVersionTagId,
+        FocalPlaneResolutionUnitTagId,
+        FocalPlaneXResolutionTagId,
+        FocalPlaneYResolutionTagId,
+        GammaTagId,
+        GpsIfdPointerTagId,
+        InteroperabilityIfdPointerTagId,
+        MakerNoteTagId,
+        OecfTagId,
+        OffsetSchemaTagId,
+        PaddingTagId,
+        PixelXDimensionTagId,
+        PixelYDimensionTagId,
+        SpatialFrequencyResponseTagId,
+        SubjectAreaTagId,
+        SubjectLocationTagId,
+    ];
 
 
     // Fields.
-    readonly Dictionary<(string IfdName, ushort TagId), object> entryValues = new();
+    readonly Dictionary<(string IfdName, ushort TagId), Entry> entries = new();
+    long totalReadEntryDataSize;
 
 
     /// <inheritdoc/>
@@ -107,13 +224,19 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     }
 
 
+    /// <summary>
+    /// Get all entries which are kept by the metadata.
+    /// </summary>
+    public IReadOnlyCollection<Entry> Entries => this.entries.Values;
+
+
     /// <inheritdoc/>
     public TimeSpan? ExposureTime
     {
         get
         {
             // get the exposure time in seconds
-            if (!this.TryGetEntryValue<double[]>(IfdNames.Exif, ExposureTimeTagId, out var data))
+            if (!this.TryGetEntryData(IfdNames.Exif, ExposureTimeTagId, out double[]? data))
                 return null;
 
             // convert to time span, the value is bounded to keep it convertible
@@ -131,11 +254,11 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
         get
         {
             // use the F-number provided by the source of media
-            if (this.TryGetEntryValue<double[]>(IfdNames.Exif, FNumberTagId, out var data) && data[0] > 0)
+            if (this.TryGetEntryData(IfdNames.Exif, FNumberTagId, out double[]? data) && data[0] > 0)
                 return data[0];
 
             // convert from the aperture value which is represented in APEX
-            if (this.TryGetEntryValue(IfdNames.Exif, ApertureValueTagId, out data) && data[0] >= 0 && data[0] <= MaxApertureValue)
+            if (this.TryGetEntryData(IfdNames.Exif, ApertureValueTagId, out data) && data[0] >= 0 && data[0] <= MaxApertureValue)
                 return Math.Pow(2, data[0] / 2);
 
             // no F-number is available
@@ -149,7 +272,7 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     {
         get
         {
-            if (this.TryGetEntryValue<double[]>(IfdNames.Exif, FocalLengthTagId, out var data) && data[0] > 0)
+            if (this.TryGetEntryData(IfdNames.Exif, FocalLengthTagId, out double[]? data) && data[0] > 0)
                 return data[0];
             return null;
         }
@@ -161,7 +284,7 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     {
         get
         {
-            if (this.TryGetEntryValue<uint[]>(IfdNames.Exif, FocalLengthIn35mmFilmTagId, out var data) && data[0] > 0 && data[0] <= int.MaxValue)
+            if (this.TryGetEntryData(IfdNames.Exif, FocalLengthIn35mmFilmTagId, out uint[]? data) && data[0] > 0 && data[0] <= int.MaxValue)
                 return (int)data[0];
             return null;
         }
@@ -170,7 +293,47 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
 
     // Get data of the entry with the given tag as string, or Null if the data is unavailable.
     string? GetStringEntryData(string ifdName, ushort tagId) =>
-        this.TryGetEntryValue<string>(ifdName, tagId, out var data) ? data : null;
+        this.TryGetEntryData(ifdName, tagId, out string? data) ? data : null;
+
+
+    // Get size of a single value with the given type in bytes, or 0 if the type is unknown.
+    static int GetValueSize(IfdEntryType type) => type switch
+    {
+        IfdEntryType.AsciiString or IfdEntryType.Byte or IfdEntryType.SByte or IfdEntryType.Undefined => 1,
+        IfdEntryType.Int16 or IfdEntryType.UInt16 => 2,
+        IfdEntryType.Int32 or IfdEntryType.Single or IfdEntryType.UInt32 => 4,
+        IfdEntryType.Double or IfdEntryType.Rational or IfdEntryType.URational => 8,
+        _ => 0,
+    };
+
+
+    /// <inheritdoc/>
+    public bool HasContentToKeep
+    {
+        get
+        {
+            var hasGeoLocation = this.HasGeoLocation;
+            foreach (var (ifdName, tagId) in this.entries.Keys)
+            {
+                switch (ifdName)
+                {
+                    case IfdNames.Default when tagId is SoftwareTagId or XmpTagId:
+                        // the software is replaced when saving the media, and the XMP data is represented by another metadata
+                        break;
+                    case IfdNames.Gps when !hasGeoLocation:
+                        break;
+                    default:
+                        return true;
+                }
+            }
+            return false;
+        }
+    }
+
+
+    /// <inheritdoc/>
+    /// <remarks>The GPS IFD may be written by a camera which knows no position, so both of the latitude and longitude need to be valid.</remarks>
+    public bool HasGeoLocation => this.IsValidGpsCoordinate(GpsLatitudeTagId, 90) && this.IsValidGpsCoordinate(GpsLongitudeTagId, 180);
 
 
     /// <summary>
@@ -182,7 +345,7 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <summary>
     /// Check whether no data of entry is kept by the metadata or not.
     /// </summary>
-    public bool IsEmpty => this.entryValues.IsEmpty();
+    public bool IsEmpty => this.entries.IsEmpty();
 
 
     /// <inheritdoc/>
@@ -190,10 +353,37 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     {
         get
         {
-            if (this.TryGetEntryValue<uint[]>(IfdNames.Exif, PhotographicSensitivityTagId, out var data) && data[0] > 0 && data[0] <= int.MaxValue)
+            if (this.TryGetEntryData(IfdNames.Exif, PhotographicSensitivityTagId, out uint[]? data) && data[0] > 0 && data[0] <= int.MaxValue)
                 return (int)data[0];
             return null;
         }
+    }
+
+
+    // Check whether the string which is kept by the given data is blank or not.
+    static bool IsBlankString(ReadOnlySpan<byte> data) =>
+        data.Trim("\0 \t\r\n"u8).IsEmpty;
+
+
+    // Check whether the given entry of the GPS IFD keeps a valid coordinate or not, which consists of degrees, minutes and seconds.
+    bool IsValidGpsCoordinate(ushort tagId, double maxDegrees)
+    {
+        // get values, a value is not finite if it is unknown
+        if (!this.entries.TryGetValue((IfdNames.Gps, tagId), out var entry))
+            return false;
+        var values = ReadRealNumbers(entry);
+        if (values.IsNullOrEmpty())
+            return false;
+
+        // check range of the coordinate
+        var degrees = 0.0;
+        var scale = 1.0;
+        foreach (var value in values)
+        {
+            degrees += value * scale;
+            scale /= 60;
+        }
+        return double.IsFinite(degrees) && Math.Abs(degrees) <= maxDegrees;
     }
 
 
@@ -203,6 +393,71 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
 
     /// <inheritdoc/>
     public string? LensModel => this.GetStringEntryData(IfdNames.Exif, LensModelTagId);
+
+
+    // Normalize byte ordering of data which was read from the source of media to little-endian.
+    static void NormalizeByteOrdering(string ifdName, ushort tagId, IfdEntryType type, byte[] data, bool isLittleEndian)
+    {
+        // the byte ordering of a comment in Unicode may be specified by the comment itself, the byte ordering of the source is used otherwise
+        if (ifdName == IfdNames.Exif && tagId == UserCommentTagId)
+        {
+            if (!data.AsSpan().StartsWith("UNICODE\0"u8))
+                return;
+            var text = data.AsSpan(UserCommentCharacterCodeSize);
+            var isBigEndianText = !isLittleEndian;
+            if (text.StartsWith((ReadOnlySpan<byte>)[ 0xff, 0xfe ]))
+                isBigEndianText = false;
+            else if (text.StartsWith((ReadOnlySpan<byte>)[ 0xfe, 0xff ]))
+                isBigEndianText = true;
+            if (isBigEndianText)
+                ReverseByteOrdering(text, sizeof(char));
+            return;
+        }
+
+        // a rational number is represented by a pair of 32-bit integers
+        if (!isLittleEndian)
+            ReverseByteOrdering(data, type is IfdEntryType.Rational or IfdEntryType.URational ? sizeof(uint) : GetValueSize(type));
+    }
+
+
+    // Read real numbers from the given entry, or Null if the entry doesn't keep real numbers. A rational number whose denominator is zero is read as NaN.
+    static double[]? ReadRealNumbers(Entry entry)
+    {
+        // check type of data
+        if (entry.Type is not (IfdEntryType.Double or IfdEntryType.Rational or IfdEntryType.URational))
+            return null;
+
+        // read numbers
+        var values = new double[entry.Count];
+        for (var i = 0; i < values.Length; ++i)
+        {
+            var valueData = entry.Data.Span.Slice(i * sizeof(double), sizeof(double));
+            if (entry.Type == IfdEntryType.Double)
+            {
+                values[i] = BinaryPrimitives.ReadDoubleLittleEndian(valueData);
+                continue;
+            }
+            var numerator = BinaryPrimitives.ReadUInt32LittleEndian(valueData);
+            var denominator = BinaryPrimitives.ReadUInt32LittleEndian(valueData[sizeof(uint)..]);
+            if (denominator == 0)
+                values[i] = double.NaN;
+            else if (entry.Type == IfdEntryType.Rational)
+                values[i] = (int)numerator / (double)(int)denominator;
+            else
+                values[i] = numerator / (double)denominator;
+        }
+        return values;
+    }
+
+
+    // Reverse the byte ordering of each value with the given size.
+    static void ReverseByteOrdering(Span<byte> data, int valueSize)
+    {
+        if (valueSize <= 1)
+            return;
+        for (var i = data.Length - (data.Length % valueSize) - valueSize; i >= 0; i -= valueSize)
+            data.Slice(i, valueSize).Reverse();
+    }
 
 
     /// <summary>
@@ -218,9 +473,9 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
 
         // set or remove the entry
         if (trimmedData.Length == 0)
-            this.entryValues.Remove((ifdName, tagId));
+            this.entries.Remove((ifdName, tagId));
         else
-            this.entryValues[(ifdName, tagId)] = trimmedData;
+            this.SetEntry(ifdName, tagId, IfdEntryType.AsciiString, Encoding.UTF8.GetBytes(trimmedData + '\0'));
     }
 
 
@@ -230,13 +485,8 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <param name="ifdName">Name of IFD which the entry belongs to.</param>
     /// <param name="tagId">ID of tag of the entry.</param>
     /// <param name="data">Data of the entry.</param>
-    public void SetEntry(string ifdName, ushort tagId, byte[] data)
-    {
-        if (data.IsEmpty())
-            this.entryValues.Remove((ifdName, tagId));
-        else
-            this.entryValues[(ifdName, tagId)] = data;
-    }
+    public void SetEntry(string ifdName, ushort tagId, byte[] data) =>
+        this.SetEntry(ifdName, tagId, IfdEntryType.Byte, (byte[])data.Clone());
 
 
     /// <summary>
@@ -247,10 +497,10 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <param name="data">Data of the entry.</param>
     public void SetEntry(string ifdName, ushort tagId, uint[] data)
     {
-        if (data.IsEmpty())
-            this.entryValues.Remove((ifdName, tagId));
-        else
-            this.entryValues[(ifdName, tagId)] = data;
+        var bytes = new byte[data.Length * sizeof(uint)];
+        for (var i = 0; i < data.Length; ++i)
+            BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(i * sizeof(uint)), data[i]);
+        this.SetEntry(ifdName, tagId, IfdEntryType.UInt32, bytes);
     }
 
 
@@ -260,16 +510,24 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <param name="ifdName">Name of IFD which the entry belongs to.</param>
     /// <param name="tagId">ID of tag of the entry.</param>
     /// <param name="data">Data of the entry, the values which are not finite are dropped.</param>
+    /// <remarks>The values are kept as rational numbers, which are signed only if one of the values is negative.</remarks>
     public void SetEntry(string ifdName, ushort tagId, double[] data)
     {
-        // drop the values which are not finite, the denominator of a rational number kept by an entry may be zero
+        // drop the values which are not finite, they cannot be represented as rational numbers
         var finiteData = data.Where(double.IsFinite).ToArray();
 
-        // set or remove the entry
-        if (finiteData.IsEmpty())
-            this.entryValues.Remove((ifdName, tagId));
-        else
-            this.entryValues[(ifdName, tagId)] = finiteData;
+        // convert to rational numbers
+        var type = finiteData.Any(it => it < 0) ? IfdEntryType.Rational : IfdEntryType.URational;
+        var maxNumerator = type == IfdEntryType.Rational ? int.MaxValue : uint.MaxValue;
+        var bytes = new byte[finiteData.Length * sizeof(double)];
+        for (var i = 0; i < finiteData.Length; ++i)
+        {
+            var (numerator, denominator) = ToRationalNumber(finiteData[i], maxNumerator);
+            var valueBytes = bytes.AsSpan(i * sizeof(double));
+            BinaryPrimitives.WriteUInt32LittleEndian(valueBytes, unchecked((uint)numerator));
+            BinaryPrimitives.WriteUInt32LittleEndian(valueBytes[sizeof(uint)..], denominator);
+        }
+        this.SetEntry(ifdName, tagId, type, bytes);
     }
 
 
@@ -280,69 +538,101 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <remarks>The method doesn't enqueue the sub IFD referenced by the current entry, the caller decides which sub IFDs to read.</remarks>
     public void SetEntry(IfdEntryReader reader)
     {
-        // check whether the entry belongs to the IFD which the metadata is parsed from or not, IFDs with the same name are chained for different images
+        // check whether the entry is needed or not, IFDs with the same name are chained for different images
         var ifdName = reader.CurrentIfdName;
-        if (ifdName is null)
+        var tagId = reader.CurrentEntryId;
+        switch (ifdName)
+        {
+            case IfdNames.Default:
+                if (reader.CurrentIfdIndex != this.IfdIndex)
+                    return;
+                if (captureInfoTagIds.Contains(tagId))
+                {
+                    // treat as an entry of the Exif IFD, which is preferred no matter which IFD is read first
+                    ifdName = IfdNames.Exif;
+                    if (this.entries.ContainsKey((ifdName, tagId)))
+                        return;
+                }
+                else if (!defaultIfdTagIds.Contains(tagId))
+                    return;
+                break;
+            case IfdNames.Exif:
+                // the tags defined for the Exif IFD start from the exposure time, the others describe the source of media
+                if (tagId < ExposureTimeTagId || ignoredExifIfdTagIds.Contains(tagId))
+                    return;
+                break;
+            case IfdNames.Gps:
+                break;
+            default:
+                return;
+        }
+
+        // keep the XMP data as it is, whose type depends on the software which wrote it
+        if (ifdName == IfdNames.Default && tagId == XmpTagId)
+        {
+            if (reader.CurrentEntryDataSize <= MaxXmpDataSize && reader.TryGetEntryData(out byte[]? xmpData))
+                this.SetEntry(ifdName, tagId, IfdEntryType.Byte, xmpData);
             return;
-        if (ifdName == IfdNames.Default && reader.CurrentIfdIndex != this.IfdIndex)
+        }
+
+        // read data, the size is bounded because entries may be malformed or refer to the same data
+        var type = reader.CurrentEntryType;
+        if (GetValueSize(type) == 0
+            || reader.CurrentEntryDataSize > MaxEntryDataSize
+            || this.totalReadEntryDataSize + reader.CurrentEntryDataSize > MaxTotalEntryDataSize
+            || !reader.TryGetEntryData(out byte[]? data))
+        {
+            return;
+        }
+        this.totalReadEntryDataSize += data.Length;
+
+        // drop the text which is blank, and make sure that a string ends with a null character
+        if (type == IfdEntryType.AsciiString)
+        {
+            if (IsBlankString(data))
+                return;
+            if (data[^1] != 0)
+                Array.Resize(ref data, data.Length + 1);
+        }
+        else if (ifdName == IfdNames.Exif && tagId == UserCommentTagId && IsBlankString(data.AsSpan(Math.Min(data.Length, UserCommentCharacterCodeSize))))
             return;
 
-        // set data of the entry which is needed by the metadata
-        var tagId = reader.CurrentEntryId;
-        switch (tagId)
-        {
-            case DateTimeOriginalTagId:
-            case DateTimeTagId:
-            case LensMakeTagId:
-            case LensModelTagId:
-            case MakeTagId:
-            case ModelTagId:
-            case OffsetTimeOriginalTagId:
-            case OffsetTimeTagId:
-            case SoftwareTagId:
-            case SubSecTimeOriginalTagId:
-            case UniqueCameraModelTagId:
-                if (reader.CurrentEntryType == IfdEntryType.AsciiString
-                    && reader.CurrentEntryDataSize <= MaxStringDataSize
-                    && reader.TryGetEntryData(out string? stringData))
-                {
-                    this.SetEntry(ifdName, tagId, stringData);
-                }
-                break;
-            case ApertureValueTagId:
-            case ExposureTimeTagId:
-            case FNumberTagId:
-            case FocalLengthTagId:
-                if (reader.TryGetEntryData(out double[]? doubleData))
-                    this.SetEntry(ifdName, tagId, doubleData);
-                break;
-            case FocalLengthIn35mmFilmTagId:
-            case PhotographicSensitivityTagId:
-                switch (reader.CurrentEntryType)
-                {
-                    case IfdEntryType.UInt16:
-                        if (reader.TryGetEntryData(out ushort[]? ushortData))
-                            this.SetEntry(ifdName, tagId, Array.ConvertAll(ushortData, it => (uint)it));
-                        break;
-                    case IfdEntryType.UInt32:
-                        if (reader.TryGetEntryData(out uint[]? uintData))
-                            this.SetEntry(ifdName, tagId, uintData);
-                        break;
-                }
-                break;
-            case XmpTagId:
-                if (reader.CurrentEntryDataSize <= MaxXmpDataSize
-                    && reader.TryGetEntryData(out byte[]? byteData))
-                {
-                    this.SetEntry(ifdName, tagId, byteData);
-                }
-                break;
-        }
+        // keep the entry
+        NormalizeByteOrdering(ifdName, tagId, type, data, reader.IsLittleEndian);
+        this.SetEntry(ifdName, tagId, type, data);
+    }
+
+
+    // Set data of the entry which is represented in little-endian, or remove the entry if the data is empty.
+    void SetEntry(string ifdName, ushort tagId, IfdEntryType type, byte[] data)
+    {
+        if (data.IsEmpty())
+            this.entries.Remove((ifdName, tagId));
+        else
+            this.entries[(ifdName, tagId)] = new Entry(ifdName, tagId, type, data);
     }
 
 
     /// <inheritdoc/>
     public string? Software => this.GetStringEntryData(IfdNames.Default, SoftwareTagId);
+
+
+    // Convert the given finite real number to a rational number, whose denominator is a power of 10.
+    static (long Numerator, uint Denominator) ToRationalNumber(double value, long maxNumerator)
+    {
+        // find the smallest denominator which represents the number precisely, or the largest denominator which keeps the numerator in range
+        var denominator = 1u;
+        while (denominator < 1_000_000_000)
+        {
+            var scaledValue = value * denominator;
+            if (Math.Abs(scaledValue - Math.Round(scaledValue)) <= Math.Abs(scaledValue) * 1e-9 || Math.Abs(scaledValue) * 10 > maxNumerator)
+                break;
+            denominator *= 10;
+        }
+
+        // complete
+        return ((long)Math.Clamp(Math.Round(value * denominator), -maxNumerator, maxNumerator), denominator);
+    }
 
 
     /// <summary>
@@ -431,10 +721,18 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// </summary>
     /// <param name="ifdName">Name of IFD which the entry belongs to.</param>
     /// <param name="tagId">ID of tag of the entry.</param>
-    /// <param name="data">Data of the entry.</param>
+    /// <param name="data">Data of the entry, the null characters and whitespaces which surround the string are trimmed.</param>
     /// <returns>True if the data is got successfully.</returns>
-    public bool TryGetEntryData(string ifdName, ushort tagId, [NotNullWhen(true)] out string? data) =>
-        this.TryGetEntryValue(ifdName, tagId, out data);
+    public bool TryGetEntryData(string ifdName, ushort tagId, [NotNullWhen(true)] out string? data)
+    {
+        if (this.entries.TryGetValue((ifdName, tagId), out var entry) && entry.Type == IfdEntryType.AsciiString)
+        {
+            data = Encoding.UTF8.GetString(entry.Data.Span).Trim('\0', ' ', '\t', '\r', '\n');
+            return true;
+        }
+        data = null;
+        return false;
+    }
 
 
     /// <summary>
@@ -444,8 +742,16 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <param name="tagId">ID of tag of the entry.</param>
     /// <param name="data">Data of the entry.</param>
     /// <returns>True if the data is got successfully.</returns>
-    public bool TryGetEntryData(string ifdName, ushort tagId, [NotNullWhen(true)] out byte[]? data) =>
-        this.TryGetEntryValue(ifdName, tagId, out data);
+    public bool TryGetEntryData(string ifdName, ushort tagId, [NotNullWhen(true)] out byte[]? data)
+    {
+        if (this.entries.TryGetValue((ifdName, tagId), out var entry) && entry.Type is IfdEntryType.Byte or IfdEntryType.Undefined)
+        {
+            data = entry.Data.ToArray();
+            return true;
+        }
+        data = null;
+        return false;
+    }
 
 
     /// <summary>
@@ -455,8 +761,25 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <param name="tagId">ID of tag of the entry.</param>
     /// <param name="data">Data of the entry, the data of an entry which keeps unsigned 16-bit integers is widened to unsigned 32-bit integers.</param>
     /// <returns>True if the data is got successfully.</returns>
-    public bool TryGetEntryData(string ifdName, ushort tagId, [NotNullWhen(true)] out uint[]? data) =>
-        this.TryGetEntryValue(ifdName, tagId, out data);
+    public bool TryGetEntryData(string ifdName, ushort tagId, [NotNullWhen(true)] out uint[]? data)
+    {
+        // check type of data
+        if (!this.entries.TryGetValue((ifdName, tagId), out var entry) || entry.Type is not (IfdEntryType.UInt16 or IfdEntryType.UInt32))
+        {
+            data = null;
+            return false;
+        }
+
+        // read integers
+        data = new uint[entry.Count];
+        for (var i = 0; i < data.Length; ++i)
+        {
+            data[i] = entry.Type == IfdEntryType.UInt16
+                ? BinaryPrimitives.ReadUInt16LittleEndian(entry.Data.Span[(i * sizeof(ushort))..])
+                : BinaryPrimitives.ReadUInt32LittleEndian(entry.Data.Span[(i * sizeof(uint))..]);
+        }
+        return true;
+    }
 
 
     /// <summary>
@@ -464,23 +787,18 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// </summary>
     /// <param name="ifdName">Name of IFD which the entry belongs to.</param>
     /// <param name="tagId">ID of tag of the entry.</param>
-    /// <param name="data">Data of the entry.</param>
+    /// <param name="data">Data of the entry, the values which are not finite are dropped.</param>
     /// <returns>True if the data is got successfully.</returns>
-    public bool TryGetEntryData(string ifdName, ushort tagId, [NotNullWhen(true)] out double[]? data) =>
-        this.TryGetEntryValue(ifdName, tagId, out data);
-
-
-    // Try getting data of the entry with the given tag as the given type.
-    bool TryGetEntryValue<T>(string ifdName, ushort tagId, [NotNullWhen(true)] out T? data) where T : class
+    public bool TryGetEntryData(string ifdName, ushort tagId, [NotNullWhen(true)] out double[]? data)
     {
-        // get data of the entry
-        if (this.entryValues.TryGetValue((ifdName, tagId), out var value) && value is T typedValue)
-        {
-            data = typedValue;
-            return true;
-        }
+        // read real numbers, the denominator of a rational number kept by an entry may be zero
+        data = this.entries.TryGetValue((ifdName, tagId), out var entry)
+            ? ReadRealNumbers(entry)?.Where(double.IsFinite).ToArray()
+            : null;
 
-        // no data of the entry is available
+        // the data is unavailable if there is no valid value
+        if (data.IsNotEmpty())
+            return true;
         data = null;
         return false;
     }

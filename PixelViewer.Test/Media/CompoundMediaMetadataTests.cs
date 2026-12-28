@@ -25,6 +25,29 @@ class CompoundMediaMetadataTests
 	const ushort MakeTagId = 0x010f;
 
 
+	/// <summary>
+	/// Test for checking the content and geo-location which are provided by any of the combined metadata.
+	/// </summary>
+	[Test]
+	public void ContentCheckingTest()
+	{
+		// check that metadata without content provides nothing to keep
+		var softwareMetadata = new XmpMediaMetadata();
+		softwareMetadata.SetProperty(XmpNamespaces.Xmp, "CreatorTool", "Software");
+		Assert.That(new TestCompoundMediaMetadata(softwareMetadata).HasContentToKeep, Is.False);
+
+		// check that the content is found no matter which metadata provides it
+		var metadata = new TestCompoundMediaMetadata(softwareMetadata, CreatePartialMetadata(1));
+		Assert.That(metadata.HasContentToKeep, Is.True);
+		Assert.That(metadata.HasGeoLocation, Is.False);
+
+		// check that the geo-location is found no matter which metadata provides it
+		var cityMetadata = new XmpMediaMetadata();
+		cityMetadata.SetProperty(XmpNamespaces.Photoshop, "City", "Taipei");
+		Assert.That(new TestCompoundMediaMetadata(softwareMetadata, cityMetadata).HasGeoLocation, Is.True);
+	}
+
+
 	// Create metadata which provides every value needed by the metadata, the values are identified by the given number.
 	static XmpMediaMetadata CreateMetadata(int id)
 	{
@@ -87,6 +110,8 @@ class CompoundMediaMetadataTests
 		Assert.That(metadata.FNumber, Is.Null);
 		Assert.That(metadata.FocalLength, Is.Null);
 		Assert.That(metadata.FocalLengthIn35mmFilm, Is.Null);
+		Assert.That(metadata.HasContentToKeep, Is.False);
+		Assert.That(metadata.HasGeoLocation, Is.False);
 		Assert.That(metadata.IsoSpeed, Is.Null);
 		Assert.That(metadata.LensManufacturer, Is.Null);
 		Assert.That(metadata.LensModel, Is.Null);

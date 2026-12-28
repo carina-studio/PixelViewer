@@ -51,6 +51,19 @@ interface IMediaMetadata
 
 
     /// <summary>
+    /// Check whether the metadata has anything worth keeping when saving the media to another file or not.
+    /// </summary>
+    /// <remarks>The name of software is not worth keeping by itself, because it is replaced by the software which saves the media.</remarks>
+    bool HasContentToKeep { get; }
+
+
+    /// <summary>
+    /// Check whether the metadata tells where the media was captured or not.
+    /// </summary>
+    bool HasGeoLocation { get; }
+
+
+    /// <summary>
     /// Get ISO speed to capture the media, or Null if it is unknown.
     /// </summary>
     int? IsoSpeed { get; }

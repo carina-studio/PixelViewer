@@ -23,6 +23,71 @@ class XmpMediaMetadata : IMediaMetadata
 
 
     // Static fields.
+    static readonly HashSet<string> contentNamespaceUris =
+    [
+        XmpNamespaces.Aux,
+        XmpNamespaces.DC,
+        XmpNamespaces.Exif,
+        XmpNamespaces.ExifEx,
+        XmpNamespaces.IptcCore,
+        XmpNamespaces.IptcExt,
+        XmpNamespaces.Lightroom,
+        XmpNamespaces.Photoshop,
+        XmpNamespaces.Tiff,
+        XmpNamespaces.Xmp,
+        XmpNamespaces.XmpRights,
+    ];
+    static readonly HashSet<string> contentTiffPropertyNames =
+    [
+        "Artist",
+        "Copyright",
+        "DateTime",
+        "ImageDescription",
+        "Make",
+        "Model",
+    ];
+    static readonly HashSet<(string NamespaceUri, string Name)> ignoredProperties =
+    [
+        (XmpNamespaces.Exif, "CFAPattern"),
+        (XmpNamespaces.Exif, "ColorSpace"),
+        (XmpNamespaces.Exif, "ComponentsConfiguration"),
+        (XmpNamespaces.Exif, "CompressedBitsPerPixel"),
+        (XmpNamespaces.Exif, "DeviceSettingDescription"),
+        (XmpNamespaces.Exif, "ExifVersion"),
+        (XmpNamespaces.Exif, "FlashpixVersion"),
+        (XmpNamespaces.Exif, "FocalPlaneResolutionUnit"),
+        (XmpNamespaces.Exif, "FocalPlaneXResolution"),
+        (XmpNamespaces.Exif, "FocalPlaneYResolution"),
+        (XmpNamespaces.Exif, "MakerNote"),
+        (XmpNamespaces.Exif, "NativeDigest"),
+        (XmpNamespaces.Exif, "OECF"),
+        (XmpNamespaces.Exif, "PixelXDimension"),
+        (XmpNamespaces.Exif, "PixelYDimension"),
+        (XmpNamespaces.Exif, "SpatialFrequencyResponse"),
+        (XmpNamespaces.Exif, "SubjectArea"),
+        (XmpNamespaces.Exif, "SubjectLocation"),
+        (XmpNamespaces.ExifEx, "Gamma"),
+        (XmpNamespaces.ExifEx, "InteroperabilityIndex"),
+        (XmpNamespaces.Photoshop, "ColorMode"),
+        (XmpNamespaces.Photoshop, "DocumentAncestors"),
+        (XmpNamespaces.Photoshop, "EmbeddedXMPDigest"),
+        (XmpNamespaces.Photoshop, "History"),
+        (XmpNamespaces.Photoshop, "ICCProfile"),
+        (XmpNamespaces.Photoshop, "LegacyIPTCDigest"),
+        (XmpNamespaces.Photoshop, "SidecarForExtension"),
+        (XmpNamespaces.Photoshop, "TextLayers"),
+        (XmpNamespaces.Xmp, "Thumbnails"),
+    ];
+    static readonly HashSet<(string NamespaceUri, string Name)> placeNameProperties =
+    [
+        (XmpNamespaces.IptcCore, "CountryCode"),
+        (XmpNamespaces.IptcCore, "Location"),
+        (XmpNamespaces.IptcExt, "LocationCreated"),
+        (XmpNamespaces.IptcExt, "LocationShown"),
+        (XmpNamespaces.Photoshop, "City"),
+        (XmpNamespaces.Photoshop, "Country"),
+        (XmpNamespaces.Photoshop, "State"),
+    ];
     static readonly XName RdfAltName = XName.Get("Alt", XmpNamespaces.Rdf);
     static readonly XName RdfBagName = XName.Get("Bag", XmpNamespaces.Rdf);
     static readonly XName RdfDescriptionName = XName.Get("Description", XmpNamespaces.Rdf);
@@ -35,6 +100,7 @@ class XmpMediaMetadata : IMediaMetadata
 
     // Fields.
     readonly Dictionary<(string NamespaceUri, string Name), string[]> propertyValues = new();
+    readonly HashSet<(string NamespaceUri, string Name)> structuredProperties = new();
 
 
     /// <inheritdoc/>
@@ -71,6 +137,13 @@ class XmpMediaMetadata : IMediaMetadata
             return null;
         }
     }
+
+
+    /// <summary>
+    /// Get the document of XMP data which the metadata is parsed from, or Null if the metadata is not parsed from XMP data.
+    /// </summary>
+    /// <remarks>The document keeps the structure of values which cannot be got from the metadata. It doesn't reflect the properties set by <see cref="SetProperty"/>, and should not be modified because it is shared.</remarks>
+    public XDocument? Document { get; private init; }
 
 
     /// <inheritdoc/>
@@ -172,6 +245,38 @@ class XmpMediaMetadata : IMediaMetadata
     }
 
 
+    /// <inheritdoc/>
+    public bool HasContentToKeep
+    {
+        get
+        {
+            var hasGeoLocation = this.HasGeoLocation;
+            return this.propertyValues.Keys.Concat(this.structuredProperties).Any(it =>
+                IsContentProperty(it.NamespaceUri, it.Name)
+                && it is not (XmpNamespaces.Xmp, "CreatorTool")
+                && (hasGeoLocation || !IsGeoLocationProperty(it.NamespaceUri, it.Name)));
+        }
+    }
+
+
+    /// <inheritdoc/>
+    /// <remarks>Either the coordinates or the name of a place tells where the media was captured.</remarks>
+    public bool HasGeoLocation =>
+        (this.HasProperty(XmpNamespaces.Exif, "GPSLatitude") && this.HasProperty(XmpNamespaces.Exif, "GPSLongitude"))
+        || placeNameProperties.Any(it => this.HasProperty(it.NamespaceUri, it.Name));
+
+
+    // Check whether the property with the given name is available or not, including the property which keeps a structured value.
+    bool HasProperty(string namespaceUri, string name) =>
+        this.propertyValues.ContainsKey((namespaceUri, name)) || this.structuredProperties.Contains((namespaceUri, name));
+
+
+    // Check whether the given element of property keeps a structured value which is not empty or not.
+    static bool HasStructuredValue(XElement element) =>
+        !string.IsNullOrWhiteSpace(element.Value)
+        || element.Descendants().Attributes().Concat(element.Attributes()).Any(it => IsPropertyName(it.Name) && !string.IsNullOrWhiteSpace(it.Value));
+
+
     // Check whether the given string carries the offset to UTC or not.
     static bool HasUtcOffset(string s)
     {
@@ -206,6 +311,34 @@ class XmpMediaMetadata : IMediaMetadata
             return null;
         }
     }
+
+
+    /// <summary>
+    /// Check whether the property with the given name describes the content of media or not.
+    /// </summary>
+    /// <param name="namespaceUri">URI of namespace of the property.</param>
+    /// <param name="name">Name of the property in its namespace.</param>
+    /// <returns>True if the property is still valid after saving the media to another file.</returns>
+    /// <remarks>The other properties describe the pixels, the encoding or the editing of the source, or are defined by an unknown namespace.</remarks>
+    public static bool IsContentProperty(string namespaceUri, string name)
+    {
+        if (!contentNamespaceUris.Contains(namespaceUri))
+            return false;
+        if (namespaceUri == XmpNamespaces.Tiff)
+            return contentTiffPropertyNames.Contains(name);
+        return !ignoredProperties.Contains((namespaceUri, name));
+    }
+
+
+    /// <summary>
+    /// Check whether the property with the given name tells where the media was captured or not.
+    /// </summary>
+    /// <param name="namespaceUri">URI of namespace of the property.</param>
+    /// <param name="name">Name of the property in its namespace.</param>
+    /// <returns>True if the property is part of geo-location.</returns>
+    public static bool IsGeoLocationProperty(string namespaceUri, string name) =>
+        (namespaceUri == XmpNamespaces.Exif && name.StartsWith("GPS", StringComparison.Ordinal))
+        || placeNameProperties.Contains((namespaceUri, name));
 
 
     // Check whether the given name is the name of a property or not.
@@ -248,6 +381,7 @@ class XmpMediaMetadata : IMediaMetadata
         var trimmedValues = values.Select(it => it.Trim()).Where(it => it.Length > 0).ToArray();
 
         // set or remove the property
+        this.structuredProperties.Remove((namespaceUri, name));
         if (trimmedValues.IsEmpty())
             this.propertyValues.Remove((namespaceUri, name));
         else
@@ -348,7 +482,7 @@ class XmpMediaMetadata : IMediaMetadata
     static bool TryCreateFromDocument(XDocument document, [NotNullWhen(true)] out XmpMediaMetadata? metadata)
     {
         // parse properties from each description of resource, a description which is nested in a structured value describes another resource
-        var createdMetadata = new XmpMediaMetadata();
+        var createdMetadata = new XmpMediaMetadata { Document = document };
         foreach (var description in document.Descendants(RdfName).Elements(RdfDescriptionName))
         {
             foreach (var attribute in description.Attributes())
@@ -358,13 +492,21 @@ class XmpMediaMetadata : IMediaMetadata
             }
             foreach (var element in description.Elements())
             {
-                if (IsPropertyName(element.Name))
-                    createdMetadata.SetProperty(element.Name.NamespaceName, element.Name.LocalName, GetPropertyValues(element));
+                // set values of the property
+                if (!IsPropertyName(element.Name))
+                    continue;
+                var namespaceUri = element.Name.NamespaceName;
+                var name = element.Name.LocalName;
+                createdMetadata.SetProperty(namespaceUri, name, GetPropertyValues(element));
+
+                // keep the name of the property only if it keeps a structured value
+                if (!createdMetadata.propertyValues.ContainsKey((namespaceUri, name)) && HasStructuredValue(element))
+                    createdMetadata.structuredProperties.Add((namespaceUri, name));
             }
         }
 
         // no metadata is available if no property was parsed
-        if (createdMetadata.propertyValues.IsEmpty())
+        if (createdMetadata.propertyValues.IsEmpty() && createdMetadata.structuredProperties.IsEmpty())
         {
             metadata = null;
             return false;

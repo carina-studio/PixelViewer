@@ -30,6 +30,24 @@ static class XmpNamespaces
 
 
     /// <summary>
+    /// Namespace of core properties defined by IPTC.
+    /// </summary>
+    public const string IptcCore = "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/";
+
+
+    /// <summary>
+    /// Namespace of extension properties defined by IPTC.
+    /// </summary>
+    public const string IptcExt = "http://iptc.org/std/Iptc4xmpExt/2008-02-29/";
+
+
+    /// <summary>
+    /// Namespace of properties defined by Lightroom.
+    /// </summary>
+    public const string Lightroom = "http://ns.adobe.com/lightroom/1.0/";
+
+
+    /// <summary>
     /// Namespace of properties defined by Photoshop.
     /// </summary>
     public const string Photoshop = "http://ns.adobe.com/photoshop/1.0/";
@@ -51,4 +69,10 @@ static class XmpNamespaces
     /// Namespace of basic properties of XMP.
     /// </summary>
     public const string Xmp = "http://ns.adobe.com/xap/1.0/";
+
+
+    /// <summary>
+    /// Namespace of properties of XMP which describe the rights of media.
+    /// </summary>
+    public const string XmpRights = "http://ns.adobe.com/xap/1.0/rights/";
 }

@@ -45,6 +45,14 @@ abstract class CompoundMediaMetadata(params IMediaMetadata?[] elements) : IMedia
 
 
     /// <inheritdoc/>
+    public virtual bool HasContentToKeep => this.Elements.Any(it => it.HasContentToKeep);
+
+
+    /// <inheritdoc/>
+    public virtual bool HasGeoLocation => this.Elements.Any(it => it.HasGeoLocation);
+
+
+    /// <inheritdoc/>
     public virtual int? IsoSpeed => this.SelectValue(it => it.IsoSpeed);
 
 

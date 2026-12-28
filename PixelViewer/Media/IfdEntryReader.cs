@@ -45,20 +45,12 @@ class IfdEntryReader
 
 
     /// <summary>
-    /// Initialize new <see cref="IfdEntryReader"/> instance.
-    /// </summary>
-    /// <param name="stream">Seekable <see cref="Stream"/> to read IFD entries from.</param>
-    public IfdEntryReader(Stream stream) : this(stream, IfdNames.Default)
-    { }
-
-
-    /// <summary>
     /// Initialize new <see cref="IfdEntryReader"/> instance whose first IFD is of given name.
     /// </summary>
     /// <param name="stream">Seekable <see cref="Stream"/> to read IFD entries from.</param>
     /// <param name="firstIfdName">Name of the first IFD, which the IFDs chained after it take too.</param>
     /// <remarks>The name is for the TIFF-based data whose first IFD is not IFD 0, such as the Exif IFD kept as TIFF data of its own.</remarks>
-    public IfdEntryReader(Stream stream, string firstIfdName)
+    public IfdEntryReader(Stream stream, string firstIfdName = IfdNames.Default)
     {
         // check stream
         if (!stream.CanSeek)
@@ -284,8 +276,8 @@ class IfdEntryReader
     /// <returns>True if data read successfully.</returns>
     public bool TryGetEntryData([NotNullWhen(true)] out byte[]? data)
     {
-        // check state
-        if (this.CurrentEntryId == 0)
+        // check state, the ID of entry cannot tell whether there is an entry or not because 0 is the ID of a valid entry of the GPS IFD
+        if (this.CurrentIfdName is null)
         {
             data = null;
             return false;
@@ -611,4 +603,8 @@ public static class IfdNames
     /// Exif IFD.
     /// </summary>
     public const string Exif = "Exif";
+    /// <summary>
+    /// GPS IFD.
+    /// </summary>
+    public const string Gps = "GPS";
 }

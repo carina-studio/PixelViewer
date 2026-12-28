@@ -5,6 +5,7 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace Carina.PixelViewer.Test.Media;
@@ -28,16 +29,23 @@ class TiffMediaMetadataTests
 	const ushort FNumberTagId = 0x829d;
 	const ushort FocalLengthIn35mmFilmTagId = 0xa405;
 	const ushort FocalLengthTagId = 0x920a;
+	const ushort GpsIfdPointerTagId = 0x8825;
+	const ushort GpsLatitudeTagId = 0x0002;
+	const ushort GpsLongitudeTagId = 0x0004;
+	const ushort GpsVersionTagId = 0x0000;
 	const ushort LensMakeTagId = 0xa433;
 	const ushort LensModelTagId = 0xa434;
+	const ushort MakerNoteTagId = 0x927c;
 	const ushort MakeTagId = 0x010f;
 	const ushort ModelTagId = 0x0110;
 	const ushort OffsetTimeOriginalTagId = 0x9011;
 	const ushort OrientationTagId = 0x0112;
 	const ushort PhotographicSensitivityTagId = 0x8827;
+	const ushort PixelXDimensionTagId = 0xa002;
 	const ushort SoftwareTagId = 0x0131;
 	const ushort SubSecTimeOriginalTagId = 0x9291;
 	const ushort UniqueCameraModelTagId = 0xc614;
+	const ushort UserCommentTagId = 0x9286;
 	const ushort XmpTagId = 0x02bc;
 
 
@@ -138,6 +146,69 @@ class TiffMediaMetadataTests
 
 
 	/// <summary>
+	/// Test for parsing the information of capture which is kept by the first IFD instead of the Exif IFD.
+	/// </summary>
+	[TestCase(true)]
+	[TestCase(false)]
+	public void CaptureInfoOfDefaultIfdParsingTest(bool isLittleEndian)
+	{
+		// check that the information is taken from the first IFD as entries of the Exif IFD when there is no Exif IFD
+		TestEntry[] captureInfo =
+		[
+			URationalEntry(ExposureTimeTagId, 1, 50),
+			URationalEntry(FNumberTagId, 18, 10),
+			UInt16Entry(PhotographicSensitivityTagId, 773),
+			AsciiEntry(DateTimeOriginalTagId, "2021:12:30 15:03:01"),
+			URationalEntry(FocalLengthTagId, 4710, 1000),
+		];
+		var captureTime = new DateTime(2021, 12, 30, 15, 3, 1);
+		var metadata = CreateMetadata(BuildTiffData(isLittleEndian, [ captureInfo ]));
+		Assert.That(metadata.ExposureTime, Is.EqualTo(TimeSpan.FromSeconds(1 / 50.0)));
+		Assert.That(metadata.FNumber, Is.EqualTo(1.8).Within(0.0001));
+		Assert.That(metadata.IsoSpeed, Is.EqualTo(773));
+		Assert.That(metadata.CreationTime.GetValueOrDefault().DateTime, Is.EqualTo(captureTime));
+		Assert.That(metadata.FocalLength, Is.EqualTo(4.71).Within(0.0001));
+		VerifyEntry(metadata, IfdNames.Exif, FNumberTagId, IfdEntryType.URational, 1, [ 18, 0, 0, 0, 10, 0, 0, 0 ]);
+
+		// check that the time when the media was captured is preferred to the time when the media was changed
+		metadata = CreateMetadata(BuildTiffData(isLittleEndian, [ [ AsciiEntry(DateTimeTagId, "2026:01:02 03:04:05"), ..captureInfo ] ]));
+		Assert.That(metadata.CreationTime.GetValueOrDefault().DateTime, Is.EqualTo(captureTime));
+
+		// check that only the information which is unavailable in the Exif IFD is taken from the first IFD
+		metadata = CreateMetadata(BuildTiffData(isLittleEndian, [ captureInfo ],
+		[
+			UInt16Entry(PhotographicSensitivityTagId, 100),
+			AsciiEntry(DateTimeOriginalTagId, "2026:08:24 13:45:30"),
+			URationalEntry(FocalLengthTagId, 50, 1),
+		]));
+		Assert.That(metadata.CreationTime.GetValueOrDefault().DateTime, Is.EqualTo(new DateTime(2026, 8, 24, 13, 45, 30)));
+		Assert.That(metadata.FocalLength, Is.EqualTo(50.0).Within(0.0001));
+		Assert.That(metadata.ExposureTime, Is.EqualTo(TimeSpan.FromSeconds(1 / 50.0)));
+		Assert.That(metadata.FNumber, Is.EqualTo(1.8).Within(0.0001));
+		Assert.That(metadata.IsoSpeed, Is.EqualTo(100));
+
+		// check that the information of the Exif IFD is preferred when the first IFD is read later
+		metadata = new TiffMediaMetadata();
+		using var exifStream = new MemoryStream(BuildTiffData(isLittleEndian, [ [ UInt16Entry(PhotographicSensitivityTagId, 100) ] ]));
+		var exifReader = new IfdEntryReader(exifStream, IfdNames.Exif);
+		while (exifReader.Read())
+			metadata.SetEntry(exifReader);
+		using var defaultStream = new MemoryStream(BuildTiffData(isLittleEndian, [ captureInfo ]));
+		var defaultReader = new IfdEntryReader(defaultStream);
+		while (defaultReader.Read())
+			metadata.SetEntry(defaultReader);
+		Assert.That(metadata.IsoSpeed, Is.EqualTo(100));
+		Assert.That(metadata.FNumber, Is.EqualTo(1.8).Within(0.0001));
+
+		// check that the information of a thumbnail is ignored
+		metadata = CreateMetadata(BuildTiffData(isLittleEndian, [ [ AsciiEntry(MakeTagId, "OnePlus") ], captureInfo ]));
+		Assert.That(metadata.CreationTime, Is.Null);
+		Assert.That(metadata.FocalLength, Is.Null);
+		Assert.That(metadata.IsoSpeed, Is.Null);
+	}
+
+
+	/// <summary>
 	/// Test for parsing data of entries which are kept by the IFDs of different images.
 	/// </summary>
 	[Test]
@@ -161,6 +232,22 @@ class TiffMediaMetadataTests
 		Assert.That(metadata.IfdIndex, Is.EqualTo(1));
 		Assert.That(metadata.CameraManufacturer, Is.EqualTo("Thumbnail"));
 		Assert.That(metadata.CameraModel, Is.EqualTo("Thumbnail Model"));
+	}
+
+
+	// Create metadata which keeps the given entries of the GPS IFD.
+	static TiffMediaMetadata CreateGpsMetadata(bool isLittleEndian, params TestEntry[] gpsEntries)
+	{
+		// build data whose first IFD contains the given entries
+		var data = BuildTiffData(isLittleEndian, [ gpsEntries ]);
+
+		// read the first IFD as the GPS IFD
+		using var stream = new MemoryStream(data);
+		var reader = new IfdEntryReader(stream, IfdNames.Gps);
+		var metadata = new TiffMediaMetadata();
+		while (reader.Read())
+			metadata.SetEntry(reader);
+		return metadata;
 	}
 
 
@@ -261,6 +348,38 @@ class TiffMediaMetadataTests
 
 
 	/// <summary>
+	/// Test for keeping the type and data of entries as they are.
+	/// </summary>
+	[TestCase(true)]
+	[TestCase(false)]
+	public void EntryDataKeepingTest(bool isLittleEndian)
+	{
+		// build data with entries of different types
+		byte[] byteData = [ 1, 2, 3, 4, 5 ];
+		var data = BuildTiffData(isLittleEndian, [ [ AsciiEntry(MakeTagId, "Nikon ") ] ],
+		[
+			URationalEntry(ExposureTimeTagId, 10, 2500),
+			UInt16Entry(PhotographicSensitivityTagId, 400),
+			UInt32Entry(0x8831, 0x12345678),
+			new TestEntry(0x9204, IfdEntryType.Rational, 1, new[] { unchecked((uint)-1), 3u }),
+			new TestEntry(0xa301, IfdEntryType.Undefined, 5, byteData),
+		]);
+
+		// check that data of each entry is kept in little-endian without being converted
+		var metadata = CreateMetadata(data);
+		Assert.That(metadata.Entries.Count, Is.EqualTo(6));
+		VerifyEntry(metadata, IfdNames.Default, MakeTagId, IfdEntryType.AsciiString, 7, "Nikon \0"u8.ToArray());
+		VerifyEntry(metadata, IfdNames.Exif, ExposureTimeTagId, IfdEntryType.URational, 1, [ 10, 0, 0, 0, 0xc4, 0x09, 0, 0 ]);
+		VerifyEntry(metadata, IfdNames.Exif, PhotographicSensitivityTagId, IfdEntryType.UInt16, 1, [ 0x90, 0x01 ]);
+		VerifyEntry(metadata, IfdNames.Exif, 0x8831, IfdEntryType.UInt32, 1, [ 0x78, 0x56, 0x34, 0x12 ]);
+		VerifyEntry(metadata, IfdNames.Exif, 0x9204, IfdEntryType.Rational, 1, [ 0xff, 0xff, 0xff, 0xff, 3, 0, 0, 0 ]);
+		VerifyEntry(metadata, IfdNames.Exif, 0xa301, IfdEntryType.Undefined, 5, byteData);
+		Assert.That(metadata.TryGetEntryData(IfdNames.Exif, 0x9204, out double[]? exposureBias), Is.True);
+		Assert.That(exposureBias.AsNonNull()[0], Is.EqualTo(-1 / 3.0).Within(0.0001));
+	}
+
+
+	/// <summary>
 	/// Test for parsing data which are kept by entries themselves or placed after IFDs.
 	/// </summary>
 	[Test]
@@ -309,6 +428,93 @@ class TiffMediaMetadataTests
 		Assert.That(metadata.FocalLength, Is.EqualTo(50.0).Within(0.0001));
 		Assert.That(metadata.FocalLengthIn35mmFilm, Is.EqualTo(75));
 		Assert.That(metadata.LensManufacturer, Is.EqualTo("Nikkor"));
+		Assert.That(metadata.LensModel, Is.EqualTo("50mm f/1.8"));
+	}
+
+
+	/// <summary>
+	/// Test for checking whether the metadata keeps a valid geo-location or not.
+	/// </summary>
+	[TestCase(true)]
+	[TestCase(false)]
+	public void GeoLocationCheckingTest(bool isLittleEndian)
+	{
+		// prepare coordinates
+		var latitude = new TestEntry(GpsLatitudeTagId, IfdEntryType.URational, 3, new[] { 25u, 1u, 2u, 1u, 3012u, 100u });
+		var longitude = new TestEntry(GpsLongitudeTagId, IfdEntryType.URational, 3, new[] { 121u, 1u, 33u, 1u, 0u, 1u });
+		var version = new TestEntry(GpsVersionTagId, IfdEntryType.Byte, 4, new byte[] { 2, 3, 0, 0 });
+
+		// check that the geo-location needs both of the coordinates
+		var metadata = CreateGpsMetadata(isLittleEndian, version, latitude, longitude);
+		Assert.That(metadata.HasGeoLocation, Is.True);
+		Assert.That(metadata.HasContentToKeep, Is.True);
+		VerifyEntry(metadata, IfdNames.Gps, GpsVersionTagId, IfdEntryType.Byte, 4, [ 2, 3, 0, 0 ]);
+		Assert.That(CreateGpsMetadata(isLittleEndian, version, latitude).HasGeoLocation, Is.False);
+
+		// check that the GPS IFD of the camera which knows no position is not a geo-location
+		metadata = CreateGpsMetadata(isLittleEndian, version);
+		Assert.That(metadata.IsEmpty, Is.False);
+		Assert.That(metadata.HasGeoLocation, Is.False);
+		Assert.That(metadata.HasContentToKeep, Is.False);
+
+		// check that an unknown or invalid coordinate is not a geo-location
+		var unknownLatitude = new TestEntry(GpsLatitudeTagId, IfdEntryType.URational, 3, new uint[6]);
+		var invalidLatitude = new TestEntry(GpsLatitudeTagId, IfdEntryType.URational, 3, new[] { 91u, 1u, 0u, 1u, 0u, 1u });
+		Assert.That(CreateGpsMetadata(isLittleEndian, unknownLatitude, longitude).HasGeoLocation, Is.False);
+		Assert.That(CreateGpsMetadata(isLittleEndian, invalidLatitude, longitude).HasGeoLocation, Is.False);
+	}
+
+
+	/// <summary>
+	/// Test for checking whether the metadata has content to keep or not.
+	/// </summary>
+	[Test]
+	public void HavingContentToKeepTest()
+	{
+		// check that neither the software nor the XMP data is worth keeping by itself
+		var metadata = new TiffMediaMetadata();
+		Assert.That(metadata.HasContentToKeep, Is.False);
+		metadata.SetEntry(IfdNames.Default, SoftwareTagId, "PixelViewer");
+		metadata.SetEntry(IfdNames.Default, XmpTagId, "<x/>"u8.ToArray());
+		Assert.That(metadata.IsEmpty, Is.False);
+		Assert.That(metadata.HasContentToKeep, Is.False);
+
+		// check that any other entry is worth keeping
+		metadata.SetEntry(IfdNames.Default, MakeTagId, "Nikon");
+		Assert.That(metadata.HasContentToKeep, Is.True);
+	}
+
+
+	/// <summary>
+	/// Test for dropping the entries which are valid for the source of media only.
+	/// </summary>
+	[Test]
+	public void IgnoredEntryParsingTest()
+	{
+		// build data with entries which describe the source, and entries which are placed in a wrong IFD
+		var data = BuildTiffData(true,
+		[
+			[
+				AsciiEntry(MakeTagId, "Nikon"),
+				UInt16Entry(OrientationTagId, 6),
+				UInt32Entry(GpsIfdPointerTagId, 0),
+				AsciiEntry(LensMakeTagId, "Nikkor"),
+			],
+		],
+		[
+			UInt16Entry(OrientationTagId, 6),
+			UInt32Entry(PixelXDimensionTagId, 8256),
+			new TestEntry(MakerNoteTagId, IfdEntryType.Undefined, 6, "Nikon\0"u8.ToArray()),
+			new TestEntry(UserCommentTagId, IfdEntryType.Undefined, 16, "ASCII\0\0\0        "u8.ToArray()),
+			new TestEntry(0xa430, (IfdEntryType)99, 1, new byte[1]),
+			AsciiEntry(LensModelTagId, "50mm f/1.8"),
+		]);
+
+		// check that only the entries which are still valid in another file are kept
+		var metadata = CreateMetadata(data);
+		Assert.That(metadata.Entries.Count, Is.EqualTo(2));
+		Assert.That(metadata.CameraManufacturer, Is.EqualTo("Nikon"));
+		Assert.That(metadata.LensManufacturer, Is.Null);
 		Assert.That(metadata.LensModel, Is.EqualTo("50mm f/1.8"));
 	}
 
@@ -429,6 +635,11 @@ class TiffMediaMetadataTests
 		Assert.That(metadata.CameraManufacturer, Is.EqualTo("Sony"));
 		Assert.That(metadata.IsoSpeed, Is.EqualTo(100));
 		Assert.That(metadata.FNumber, Is.EqualTo(1.8).Within(0.0001));
+		VerifyEntry(metadata, IfdNames.Exif, FNumberTagId, IfdEntryType.URational, 1, [ 18, 0, 0, 0, 10, 0, 0, 0 ]);
+
+		// check that a negative number is kept as a signed rational number
+		metadata.SetEntry(IfdNames.Exif, 0x9204, [ -0.5 ]);
+		VerifyEntry(metadata, IfdNames.Exif, 0x9204, IfdEntryType.Rational, 1, [ 0xfb, 0xff, 0xff, 0xff, 10, 0, 0, 0 ]);
 
 		// check that data of an entry cannot be got with a different type
 		Assert.That(metadata.TryGetEntryData(IfdNames.Default, MakeTagId, out uintData), Is.False);
@@ -443,6 +654,23 @@ class TiffMediaMetadataTests
 		metadata.SetEntry(IfdNames.Default, MakeTagId, "");
 		Assert.That(metadata.TryGetEntryData(IfdNames.Default, MakeTagId, out stringData), Is.False);
 		Assert.That(metadata.CameraManufacturer, Is.Null);
+	}
+
+
+	/// <summary>
+	/// Test for keeping the string which is not in ASCII.
+	/// </summary>
+	[Test]
+	public void StringEncodingTest()
+	{
+		// build data with a string in UTF-8 which doesn't end with a null character
+		var stringData = Encoding.UTF8.GetBytes("\u651d\u5f71\u5e2b");
+		var data = BuildTiffData(true, [ [ new TestEntry(MakeTagId, IfdEntryType.AsciiString, (uint)stringData.Length, stringData) ] ]);
+
+		// check that the string is kept and ends with a null character
+		var metadata = CreateMetadata(data);
+		Assert.That(metadata.CameraManufacturer, Is.EqualTo("\u651d\u5f71\u5e2b"));
+		VerifyEntry(metadata, IfdNames.Default, MakeTagId, IfdEntryType.AsciiString, stringData.Length + 1, [ ..stringData, 0 ]);
 	}
 
 
@@ -533,6 +761,43 @@ class TiffMediaMetadataTests
 	{
 		uint[] values = [ numerator, denominator ];
 		return new(tagId, IfdEntryType.URational, 1, values);
+	}
+
+
+	/// <summary>
+	/// Test for keeping the comment in Unicode, whose byte ordering depends on the source of media.
+	/// </summary>
+	[TestCase(true)]
+	[TestCase(false)]
+	public void UserCommentKeepingTest(bool isLittleEndian)
+	{
+		// check that the comment which follows the byte ordering of the source is kept in little-endian
+		var textEncoding = isLittleEndian ? Encoding.Unicode : Encoding.BigEndianUnicode;
+		byte[] comment = [ .."UNICODE\0"u8, ..textEncoding.GetBytes("Test") ];
+		byte[] expectedComment = [ .."UNICODE\0"u8, ..Encoding.Unicode.GetBytes("Test") ];
+		var data = BuildTiffData(isLittleEndian, [ [] ], [ new TestEntry(UserCommentTagId, IfdEntryType.Undefined, (uint)comment.Length, comment) ]);
+		VerifyEntry(CreateMetadata(data), IfdNames.Exif, UserCommentTagId, IfdEntryType.Undefined, comment.Length, expectedComment);
+
+		// check that the byte ordering specified by the comment itself is preferred
+		comment = [ .."UNICODE\0"u8, 0xff, 0xfe, ..Encoding.Unicode.GetBytes("Test") ];
+		data = BuildTiffData(isLittleEndian, [ [] ], [ new TestEntry(UserCommentTagId, IfdEntryType.Undefined, (uint)comment.Length, comment) ]);
+		VerifyEntry(CreateMetadata(data), IfdNames.Exif, UserCommentTagId, IfdEntryType.Undefined, comment.Length, comment);
+
+		// check that the comment in ASCII is kept as it is
+		comment = "ASCII\0\0\0Test"u8.ToArray();
+		data = BuildTiffData(isLittleEndian, [ [] ], [ new TestEntry(UserCommentTagId, IfdEntryType.Undefined, (uint)comment.Length, comment) ]);
+		VerifyEntry(CreateMetadata(data), IfdNames.Exif, UserCommentTagId, IfdEntryType.Undefined, comment.Length, comment);
+	}
+
+
+	// Verify the entry which is kept by the given metadata.
+	static void VerifyEntry(TiffMediaMetadata metadata, string ifdName, ushort tagId, IfdEntryType type, int count, byte[] data)
+	{
+		var entries = metadata.Entries.Where(it => it.IfdName == ifdName && it.TagId == tagId).ToArray();
+		Assert.That(entries.Length, Is.EqualTo(1));
+		Assert.That(entries[0].Type, Is.EqualTo(type));
+		Assert.That(entries[0].Count, Is.EqualTo(count));
+		Assert.That(entries[0].Data.ToArray(), Is.EqualTo(data));
 	}
 
 
