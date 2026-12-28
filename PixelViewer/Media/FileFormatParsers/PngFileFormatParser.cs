@@ -1,4 +1,5 @@
 using Carina.PixelViewer.Media.ImageRenderers;
+using Carina.PixelViewer.Media.Profiles;
 using CarinaStudio.Collections;
 using SkiaSharp;
 using System;
@@ -7,6 +8,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.IO;
 using System.IO.Compression;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Carina.PixelViewer.Media.FileFormatParsers;
 
@@ -15,6 +18,10 @@ namespace Carina.PixelViewer.Media.FileFormatParsers;
 /// </summary>
 class PngFileFormatParser : SkiaFileFormatParser
 {
+    // Constants.
+    const int MaxMetadataSize = 2 << 20;
+
+
     /// <summary>
     /// Initialize new <see cref="PngFileFormatParser"/> instance.
     /// </summary>
@@ -45,7 +52,61 @@ class PngFileFormatParser : SkiaFileFormatParser
     /// <inheritdoc/>
     protected override bool OnCheckFileHeader(Stream stream) =>
         CheckFileHeader(stream);
-    
+
+
+    /// <inheritdoc/>
+    protected override async Task OnParseExtraInformationAsync(Stream stream, ImageRenderingProfile profile, CancellationToken cancellationToken)
+    {
+        // parse EXIF and XMP
+        TiffMediaMetadata? exifMetadata = null;
+        XmpMediaMetadata? xmpMetadata = null;
+        await Task.Run(() =>
+        {
+            // skip file header
+            var chunkHeaderBuffer = new byte[8];
+            stream.Seek(8, SeekOrigin.Current);
+
+            // find EXIF and XMP in chunks, which may be placed after the image data
+            while (exifMetadata is null || xmpMetadata is null)
+            {
+                // read header of chunk
+                cancellationToken.ThrowIfCancellationRequested();
+                if (stream.ReadAtLeast(chunkHeaderBuffer, chunkHeaderBuffer.Length, false) < chunkHeaderBuffer.Length)
+                    return;
+                var dataSize = BinaryPrimitives.ReadUInt32BigEndian(chunkHeaderBuffer);
+                var chunkType = chunkHeaderBuffer.AsSpan(4);
+                if (chunkType.SequenceEqual("IEND"u8))
+                    return;
+
+                // skip the chunk which carries no metadata
+                var isExif = exifMetadata is null && chunkType.SequenceEqual("eXIf"u8);
+                var isText = xmpMetadata is null && chunkType.SequenceEqual("iTXt"u8);
+                if ((!isExif && !isText) || dataSize > MaxMetadataSize)
+                {
+                    stream.Seek(dataSize + 4L, SeekOrigin.Current);
+                    continue;
+                }
+
+                // read data of chunk
+                var data = new byte[dataSize];
+                if (stream.ReadAtLeast(data, data.Length, false) < data.Length)
+                    return;
+                stream.Seek(4, SeekOrigin.Current);
+
+                // parse metadata
+                if (isText)
+                    xmpMetadata = ParseXmp(data);
+                else if (TiffMediaMetadata.TryCreateFromExif(data, out var parsedExifMetadata))
+                    exifMetadata = parsedExifMetadata;
+            }
+        }, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // setup profile
+        if (exifMetadata is not null || xmpMetadata is not null)
+            profile.MediaMetadata = new PngCompoundMediaMetadata(exifMetadata, xmpMetadata);
+    }
+
 
     /// <inheritdoc/>
     protected override byte[] OnReadIccProfileToMemory(Stream stream)
@@ -69,6 +130,52 @@ class PngFileFormatParser : SkiaFileFormatParser
     /// <inheritdoc/>
     protected override bool OnSeekToIccProfile(Stream stream) =>
         SeekToIccProfile(stream);
+
+
+    // Parse XMP from data of the given 'iTXt' chunk, or return null if the chunk carries another text.
+    static XmpMediaMetadata? ParseXmp(byte[] data)
+    {
+        // check keyword
+        var keyword = "XML:com.adobe.xmp\0"u8;
+        if (data.Length < keyword.Length + 2 || !data.AsSpan().StartsWith(keyword))
+            return null;
+
+        // get compression, which is defined by a flag and a method
+        var isCompressed = data[keyword.Length] != 0;
+        if (isCompressed && data[keyword.Length + 1] != 0)
+            return null;
+
+        // skip language and translated keyword, both of them end with a null character
+        var offset = keyword.Length + 2;
+        for (var i = 0; i < 2; ++i)
+        {
+            var length = data.AsSpan(offset).IndexOf((byte)0);
+            if (length < 0)
+                return null;
+            offset += length + 1;
+        }
+
+        // parse text
+        XmpMediaMetadata? metadata;
+        if (!isCompressed)
+            return XmpMediaMetadata.TryCreate(data, offset, data.Length - offset, out metadata) ? metadata : null;
+
+        // decompress and parse text, the size of decompressed text is unknown until it is decompressed so it needs to be bounded
+        var text = new byte[MaxMetadataSize];
+        int textSize;
+        try
+        {
+            using var stream = new ZLibStream(new MemoryStream(data, offset, data.Length - offset), CompressionMode.Decompress);
+            textSize = stream.ReadAtLeast(text, text.Length, false);
+            if (textSize == text.Length && stream.ReadByte() >= 0)
+                return null;
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+        return XmpMediaMetadata.TryCreate(text, 0, textSize, out metadata) ? metadata : null;
+    }
 
 
     /// <summary>

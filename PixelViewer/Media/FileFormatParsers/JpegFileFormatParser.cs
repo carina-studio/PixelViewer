@@ -116,7 +116,7 @@ class JpegFileFormatParser : SkiaFileFormatParser
                                             thumbnailCompression = uintData[0];
                                         break;
                                     case 0x0112: // Orientation, taken from every IFD as before IFD1 was told apart
-                                        if (entryReader.TryGetEntryData(out ushortData) && ushortData is not null && ushortData.Length > 0)
+                                        if (entryReader.TryGetEntryData(out ushortData) && ushortData.Length > 0)
                                             orientation = ushortData[0];
                                         break;
                                     case 0x0201: // JPEGInterchangeFormat
@@ -133,12 +133,16 @@ class JpegFileFormatParser : SkiaFileFormatParser
                                 switch (entryReader.CurrentEntryId)
                                 {
                                     case 0x0112: // Orientation
-                                        if (entryReader.TryGetEntryData(out ushortData) && ushortData is not null && ushortData.Length > 0)
+                                        if (entryReader.TryGetEntryData(out ushortData) && ushortData.Length > 0)
                                             orientation = ushortData[0];
                                         break;
                                     case 0x8769: // ExifOffset
-                                        if (entryReader.TryGetEntryData(out uintData) && uintData is not null && uintData.Length > 0)
+                                        if (entryReader.TryGetEntryData(out uintData) && uintData.Length > 0)
                                             entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + uintData[0], IfdNames.Exif);
+                                        break;
+                                    case 0x8825: // GPSInfo
+                                        if (entryReader.CurrentIfdIndex == 0 && entryReader.TryGetUInt32EntryData(out uintData))
+                                            entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + uintData[0], IfdNames.Gps);
                                         break;
                                 }
                                 break;
@@ -146,7 +150,7 @@ class JpegFileFormatParser : SkiaFileFormatParser
                                 switch (entryReader.CurrentEntryId)
                                 {
                                     case 0x0112: // Orientation
-                                        if (entryReader.TryGetEntryData(out ushortData) && ushortData is not null && ushortData.Length > 0)
+                                        if (entryReader.TryGetEntryData(out ushortData) && ushortData.Length > 0)
                                             orientation = ushortData[0];
                                         break;
                                 }

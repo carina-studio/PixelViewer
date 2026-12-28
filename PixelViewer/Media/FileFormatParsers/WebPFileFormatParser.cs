@@ -1,9 +1,12 @@
 using Carina.PixelViewer.Media.ImageRenderers;
+using Carina.PixelViewer.Media.Profiles;
 using SkiaSharp;
 using System;
 using System.Buffers.Binary;
 using System.Linq;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Carina.PixelViewer.Media.FileFormatParsers;
 
@@ -12,6 +15,10 @@ namespace Carina.PixelViewer.Media.FileFormatParsers;
 /// </summary>
 class WebPFileFormatParser : SkiaFileFormatParser
 {
+    // Constants.
+    const int MaxMetadataSize = 2 << 20;
+
+
     /// <summary>
     /// Initialize new <see cref="WebPFileFormatParser"/> instance.
     /// </summary>
@@ -42,6 +49,62 @@ class WebPFileFormatParser : SkiaFileFormatParser
     /// <inheritdoc/>
     protected override bool OnCheckFileHeader(Stream stream) =>
         CheckFileHeader(stream);
+
+
+    /// <inheritdoc/>
+    protected override async Task OnParseExtraInformationAsync(Stream stream, ImageRenderingProfile profile, CancellationToken cancellationToken)
+    {
+        // parse EXIF and XMP
+        TiffMediaMetadata? exifMetadata = null;
+        XmpMediaMetadata? xmpMetadata = null;
+        await Task.Run(() =>
+        {
+            // skip file header
+            var chunkHeaderBuffer = new byte[8];
+            stream.Seek(12, SeekOrigin.Current);
+
+            // find EXIF and XMP in chunks, which are placed after the image data
+            while (exifMetadata is null || xmpMetadata is null)
+            {
+                // read header of chunk
+                cancellationToken.ThrowIfCancellationRequested();
+                if (stream.ReadAtLeast(chunkHeaderBuffer, chunkHeaderBuffer.Length, false) < chunkHeaderBuffer.Length)
+                    return;
+                var chunkType = chunkHeaderBuffer.AsSpan(0, 4);
+                var dataSize = BinaryPrimitives.ReadUInt32LittleEndian(chunkHeaderBuffer.AsSpan(4));
+                var paddingSize = dataSize & 1;
+
+                // skip the chunk which carries no metadata
+                var isExif = exifMetadata is null && chunkType.SequenceEqual("EXIF"u8);
+                var isXmp = xmpMetadata is null && chunkType.SequenceEqual("XMP "u8);
+                if ((!isExif && !isXmp) || dataSize > MaxMetadataSize)
+                {
+                    stream.Seek((long)dataSize + paddingSize, SeekOrigin.Current);
+                    continue;
+                }
+
+                // read data of chunk
+                var data = new byte[dataSize];
+                if (stream.ReadAtLeast(data, data.Length, false) < data.Length)
+                    return;
+                stream.Seek(paddingSize, SeekOrigin.Current);
+
+                // parse metadata
+                if (isXmp)
+                {
+                    if (XmpMediaMetadata.TryCreate(data, 0, data.Length, out var parsedXmpMetadata))
+                        xmpMetadata = parsedXmpMetadata;
+                }
+                else if (TiffMediaMetadata.TryCreateFromExif(data, out var parsedExifMetadata))
+                    exifMetadata = parsedExifMetadata;
+            }
+        }, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // setup profile
+        if (exifMetadata is not null || xmpMetadata is not null)
+            profile.MediaMetadata = new WebPCompoundMediaMetadata(exifMetadata, xmpMetadata);
+    }
 
 
     /// <inheritdoc/>

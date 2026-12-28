@@ -89,16 +89,20 @@ class TiffFileFormatParser : MagickFileFormatParser
                     switch (entryReader.CurrentEntryId)
                     {
                         case 0x0112: // Orientation
-                            if (entryReader.TryGetEntryData(out ushort[]? orientationData) && orientationData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? orientationData))
                                 orientation = orientationData[0];
                             break;
                         case 0x8769: // ExifOffset
-                            if (entryReader.TryGetEntryData(out uint[]? exifOffsetData) && exifOffsetData is not null)
+                            if (entryReader.TryGetEntryData(out uint[]? exifOffsetData))
                                 entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + exifOffsetData[0], IfdNames.Exif);
                             break;
                         case 0x8773: // IccProfile
                             if (entryReader.TryGetEntryData(out byte[]? iccData) && iccData.IsNotEmpty())
                                 iccProfileData = iccData.AsNonNull();
+                            break;
+                        case 0x8825: // GPSInfo
+                            if (entryReader.TryGetUInt32EntryData(out var gpsOffsetData))
+                                entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + gpsOffsetData[0], IfdNames.Gps);
                             break;
                     }
                 }
@@ -107,7 +111,7 @@ class TiffFileFormatParser : MagickFileFormatParser
                     switch (entryReader.CurrentEntryId)
                     {
                         case 0xa001: // ColorSpace
-                            if (entryReader.TryGetEntryData(out ushort[]? colorSpaceData) && colorSpaceData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? colorSpaceData))
                             {
                                 switch (colorSpaceData[0])
                                 {
@@ -198,53 +202,57 @@ class TiffFileFormatParser : MagickFileFormatParser
                     switch (entryReader.CurrentEntryId)
                     {
                         case 0x0100: // ImageWidth
-                            if (entryReader.TryGetEntryData(out uint[]? widthData) && widthData is not null)
+                            if (entryReader.TryGetEntryData(out uint[]? widthData))
                                 imageWidth = (int)widthData[0];
                             break;
                         case 0x0101: // ImageLength
-                            if (entryReader.TryGetEntryData(out uint[]? heightData) && heightData is not null)
+                            if (entryReader.TryGetEntryData(out uint[]? heightData))
                                 imageHeight = (int)heightData[0];
                             break;
                         case 0x0102: // BitsPerSample
                             entryReader.TryGetEntryData(out bitsPerSample);
                             break;
                         case 0x0103: // Compression
-                            if (entryReader.TryGetEntryData(out ushort[]? compressionData) && compressionData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? compressionData))
                                 compression = compressionData[0];
                             break;
                         case 0x0106: // PhotometricInterpretation
-                            if (entryReader.TryGetEntryData(out ushort[]? photometricData) && photometricData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? photometricData))
                                 photometric = photometricData[0];
                             break;
                         case 0x0111: // StripOffsets
                             entryReader.TryGetEntryData(out stripOffsets);
                             break;
                         case 0x0112: // Orientation
-                            if (entryReader.TryGetEntryData(out ushort[]? orientationData) && orientationData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? orientationData))
                                 orientation = orientationData[0];
                             break;
                         case 0x0115: // SamplesPerPixel
-                            if (entryReader.TryGetEntryData(out ushort[]? samplesData) && samplesData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? samplesData))
                                 samplesPerPixel = samplesData[0];
                             break;
                         case 0x0117: // StripByteCounts
                             entryReader.TryGetEntryData(out stripByteCounts);
                             break;
                         case 0x011c: // PlanarConfiguration
-                            if (entryReader.TryGetEntryData(out ushort[]? planarData) && planarData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? planarData))
                                 planarConfiguration = planarData[0];
                             break;
                         case 0x0153: // SampleFormat
-                            if (entryReader.TryGetEntryData(out ushort[]? sampleFormatData) && sampleFormatData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? sampleFormatData))
                                 sampleFormat = sampleFormatData[0];
                             break;
                         case 0x8769: // ExifOffset
-                            if (entryReader.TryGetEntryData(out uint[]? exifOffsetData) && exifOffsetData is not null)
+                            if (entryReader.TryGetEntryData(out uint[]? exifOffsetData))
                                 entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + exifOffsetData[0], IfdNames.Exif);
                             break;
                         case 0x8773: // IccProfile
                             if (entryReader.TryGetEntryData(out byte[]? iccData) && iccData.IsNotEmpty())
                                 iccProfileData = iccData.AsNonNull();
+                            break;
+                        case 0x8825: // GPSInfo
+                            if (entryReader.TryGetUInt32EntryData(out var gpsOffsetData))
+                                entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + gpsOffsetData[0], IfdNames.Gps);
                             break;
                     }
                 }
@@ -253,7 +261,7 @@ class TiffFileFormatParser : MagickFileFormatParser
                     switch (entryReader.CurrentEntryId)
                     {
                         case 0xa001: // ColorSpace
-                            if (entryReader.TryGetEntryData(out ushort[]? colorSpaceData) && colorSpaceData is not null)
+                            if (entryReader.TryGetEntryData(out ushort[]? colorSpaceData))
                             {
                                 switch (colorSpaceData[0])
                                 {

@@ -291,6 +291,10 @@ class DngFileFormatParser : BaseFileFormatParser
                                 if (entryReader.CurrentIfdName == IfdNames.Default && entryReader.CurrentIfdIndex == 0 && entryReader.TryGetEntryData(out uintData) && uintData.IsNotEmpty())
                                     entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + uintData[0], IfdNames.Exif);
                                 break;
+                            case 0x8825: // GPSInfo, the entries which describe where the image was captured are kept by the GPS IFD
+                                if (entryReader.CurrentIfdName == IfdNames.Default && entryReader.CurrentIfdIndex == 0 && entryReader.TryGetUInt32EntryData(out uintData))
+                                    entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + uintData[0], IfdNames.Gps);
+                                break;
                             case 0xc612: // DNGVersion, which a DNG file defines in IFD 0
                                 if (entryReader.CurrentIfdName == IfdNames.Default && entryReader.CurrentIfdIndex == 0)
                                     hasDngVersion = true;

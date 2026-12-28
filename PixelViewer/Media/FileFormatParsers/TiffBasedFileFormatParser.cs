@@ -68,18 +68,18 @@ abstract class TiffBasedFileFormatParser : BaseFileFormatParser
                         switch (entryReader.CurrentEntryId)
                         {
                             case 0x00fe: // NewSubfileType
-                                if (entryReader.TryGetEntryData(out uintData) && uintData != null)
+                                if (entryReader.TryGetEntryData(out uintData))
                                     isFullSizeImage = (uintData[0] == 0);
                                 break;
                             case 0x0100: // ImageWidth
-                                if (entryReader.TryGetEntryData(out uintData) && uintData != null)
+                                if (entryReader.TryGetEntryData(out uintData))
                                 {
                                     if (isFullSizeImage)
                                         imageWidth = (int)uintData[0];
                                     else if (thumbWidth <= 0)
                                         thumbWidth = (int)uintData[0];
                                 }
-                                else if (entryReader.TryGetEntryData(out ushortData) && ushortData != null)
+                                else if (entryReader.TryGetEntryData(out ushortData))
                                 {
                                     if (isFullSizeImage)
                                         imageWidth = ushortData[0];
@@ -88,14 +88,14 @@ abstract class TiffBasedFileFormatParser : BaseFileFormatParser
                                 }
                                 break;
                             case 0x0101: // ImageLength
-                                if (entryReader.TryGetEntryData(out uintData) && uintData != null)
+                                if (entryReader.TryGetEntryData(out uintData))
                                 {
                                     if (isFullSizeImage)
                                         imageHeight = (int)uintData[0];
                                     else if (thumbHeight <= 0)
                                         thumbHeight = (int)uintData[0];
                                 }
-                                else if (entryReader.TryGetEntryData(out ushortData) && ushortData != null)
+                                else if (entryReader.TryGetEntryData(out ushortData))
                                 {
                                     if (isFullSizeImage)
                                         imageHeight = ushortData[0];
@@ -104,7 +104,7 @@ abstract class TiffBasedFileFormatParser : BaseFileFormatParser
                                 }
                                 break;
                             case 0x0112: // Orientation
-                                if (entryReader.TryGetEntryData(out ushortData) && ushortData != null)
+                                if (entryReader.TryGetEntryData(out ushortData))
                                 {
                                     if (isFullSizeImage)
                                         orientation = ushortData[0];
@@ -113,13 +113,17 @@ abstract class TiffBasedFileFormatParser : BaseFileFormatParser
                                 }
                                 break;
                             case 0x014a: // SubIFDs
-                                if (!isFullSizeImage && entryReader.TryGetEntryData(out uintData) && uintData != null)
+                                if (!isFullSizeImage && entryReader.TryGetEntryData(out uintData))
                                 {
                                     foreach (var offset in uintData)
                                         entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + offset, "Raw");
                                 }
                                 break;
                             case 0x8773: // IccProfile
+                                break;
+                            case 0x8825: // GPSInfo
+                                if (entryReader.CurrentIfdName == IfdNames.Default && entryReader.CurrentIfdIndex == 0 && entryReader.TryGetUInt32EntryData(out uintData))
+                                    entryReader.EnqueueIfdToRead(entryReader.InitialStreamPosition + uintData[0], IfdNames.Gps);
                                 break;
                             case 0xa005: // InteropOffset
                                 break;
@@ -136,7 +140,7 @@ abstract class TiffBasedFileFormatParser : BaseFileFormatParser
                         switch (entryReader.CurrentEntryId)
                         {
                             case 0xa001: // ColorSpace
-                                if (entryReader.TryGetEntryData(out ushortData) && ushortData != null && isFullSizeImage)
+                                if (entryReader.TryGetEntryData(out ushortData) && isFullSizeImage)
                                 {
                                     switch (ushortData[0])
                                     {

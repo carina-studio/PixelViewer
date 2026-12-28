@@ -562,6 +562,9 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
                     return;
                 break;
             case IfdNames.Gps:
+                // no IFD is chained after the GPS IFD, the reference to the next IFD may be garbage
+                if (reader.CurrentIfdIndex > 0)
+                    return;
                 break;
             default:
                 return;
@@ -641,7 +644,7 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <param name="stream">Seekable <see cref="Stream"/> which is positioned at the header of TIFF-based data.</param>
     /// <param name="metadata">Created metadata.</param>
     /// <returns>True if the metadata is created successfully.</returns>
-    /// <remarks>The metadata is parsed from the first IFD and the Exif IFD referenced by it.</remarks>
+    /// <remarks>The metadata is parsed from the first IFD, and the Exif IFD and GPS IFD referenced by it.</remarks>
     public static bool TryCreate(Stream stream, [NotNullWhen(true)] out TiffMediaMetadata? metadata)
     {
         // create reader of entries, the header of TIFF-based data is checked by the reader
@@ -656,19 +659,19 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
             return false;
         }
 
-        // read entries of the first IFD and the Exif IFD referenced by it, the number of entries is bounded because IFDs may refer to each other
+        // read entries of the first IFD, and the Exif IFD and GPS IFD referenced by it, the number of entries is bounded because IFDs may refer to each other
         var createdMetadata = new TiffMediaMetadata();
         try
         {
             for (var i = MaxEntryCountToRead; i > 0 && reader.Read(); --i)
             {
-                if (reader.CurrentEntryId == ExifIfdPointerTagId
+                if (reader.CurrentEntryId is ExifIfdPointerTagId or GpsIfdPointerTagId
                     && reader.CurrentIfdName == IfdNames.Default
                     && reader.CurrentIfdIndex == 0
                     && reader.TryGetEntryData(out uint[]? ifdOffsets)
                     && ifdOffsets.IsNotEmpty())
                 {
-                    reader.EnqueueIfdToRead(reader.InitialStreamPosition + ifdOffsets[0], IfdNames.Exif);
+                    reader.EnqueueIfdToRead(reader.InitialStreamPosition + ifdOffsets[0], reader.CurrentEntryId == ExifIfdPointerTagId ? IfdNames.Exif : IfdNames.Gps);
                 }
                 else
                     createdMetadata.SetEntry(reader);
@@ -699,7 +702,7 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
     /// <param name="offset">Offset to the header of TIFF-based data in <paramref name="data"/>.</param>
     /// <param name="metadata">Created metadata.</param>
     /// <returns>True if the metadata is created successfully.</returns>
-    /// <remarks>The metadata is parsed from the first IFD and the Exif IFD referenced by it.</remarks>
+    /// <remarks>The metadata is parsed from the first IFD, and the Exif IFD and GPS IFD referenced by it.</remarks>
     public static bool TryCreate(byte[] data, int offset, [NotNullWhen(true)] out TiffMediaMetadata? metadata)
     {
         // check offset to the header of TIFF-based data
@@ -713,6 +716,20 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
         using var stream = new MemoryStream(data);
         stream.Position = offset;
         return TryCreate(stream, out metadata);
+    }
+
+
+    /// <summary>
+    /// Try creating <see cref="TiffMediaMetadata"/> from the given Exif data.
+    /// </summary>
+    /// <param name="data">Exif data, which is TIFF-based data placed after an optional identifier.</param>
+    /// <param name="metadata">Created metadata.</param>
+    /// <returns>True if the metadata is created successfully.</returns>
+    /// <remarks>The identifier is defined for JPEG only, but it is also written by some software in the other formats.</remarks>
+    public static bool TryCreateFromExif(byte[] data, [NotNullWhen(true)] out TiffMediaMetadata? metadata)
+    {
+        var identifier = "Exif\0\0"u8;
+        return TryCreate(data, data.AsSpan().StartsWith(identifier) ? identifier.Length : 0, out metadata);
     }
 
 
