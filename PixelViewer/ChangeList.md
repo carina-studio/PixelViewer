@@ -16,6 +16,7 @@
 + Added warmth and tint adjustments.
 + Added auto brightness adjustment.
 + Added support for temporarily showing the image without filters by holding the button or `D` key.
++ Added support for selecting color space when saving image as `JPEG`, `PNG` or `TIFF` file.
 + Added `ProPhoto RGB` color space.
 + Added Sync View to keep zoom and position of images in sync across windows.
 + Added support for duplicating a tab, and for moving or duplicating a tab to another window.

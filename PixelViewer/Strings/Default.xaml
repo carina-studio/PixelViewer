@@ -148,6 +148,13 @@
 	<!-- FrameNumberSelectionDialog -->
 	<sys:String x:Key="String/FrameNumberSelectionDialog.Title">Move to Frame</sys:String>
 
+	<!-- ImageEncodingOptionsDialog -->
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.ColorSpace">Color Space</sys:String>
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.QualityLevel">Compression Quality: {0}</sys:String>
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.Title.Jpeg">JPEG Options</sys:String>
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.Title.Png">PNG Options</sys:String>
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.Title.Tiff">TIFF Options</sys:String>
+
 	<!-- ImageFormat -->
 	<sys:String x:Key="String/ImageFormat.Android_YUV_420_888">YUV_420_888 (Android)</sys:String>
 	<sys:String x:Key="String/ImageFormat.Bayer_Pattern_8">Bayer Pattern (8-bit)</sys:String>
@@ -202,10 +209,6 @@
 
 	<!-- ImageRenderingProfileSelectionDialog -->
 	<sys:String x:Key="String/ImageRenderingProfileSelectionDialog.Title">Select Profile</sys:String>
-
-	<!-- JpegImageEncodingOptionsDialog -->
-	<sys:String x:Key="String/JpegImageEncodingOptionsDialog.QualityLevel">Compression quality: {0}</sys:String>
-	<sys:String x:Key="String/JpegImageEncodingOptionsDialog.Title">JPEG Options</sys:String>
 
 	<!-- MainWindow -->
 	<sys:String x:Key="String/MainWindow.DuplicateSession">Duplicate</sys:String>

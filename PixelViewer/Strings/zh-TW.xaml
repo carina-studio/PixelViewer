@@ -123,6 +123,13 @@
 	<!-- FrameNumberSelectionDialog -->
 	<sys:String x:Key="String/FrameNumberSelectionDialog.Title">移至畫格</sys:String>
 
+	<!-- ImageEncodingOptionsDialog -->
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.ColorSpace">色彩空間</sys:String>
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.QualityLevel">壓縮品質：{0}</sys:String>
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.Title.Jpeg">JPEG 選項</sys:String>
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.Title.Png">PNG 選項</sys:String>
+	<sys:String x:Key="String/ImageEncodingOptionsDialog.Title.Tiff">TIFF 選項</sys:String>
+
 	<!-- ImageFormat -->
 	<sys:String x:Key="String/ImageFormat.Bayer_Pattern_8">Bayer 排列 (8 位元)</sys:String>
 	<sys:String x:Key="String/ImageFormat.Bayer_Pattern_10_MIPI">Bayer 排列 (10 位元，MIPI)</sys:String>
@@ -162,10 +169,6 @@
 
 	<!-- ImageRenderingProfileSelectionDialog -->
 	<sys:String x:Key="String/ImageRenderingProfileSelectionDialog.Title">選擇組態</sys:String>
-
-	<!-- JpegImageEncodingOptionsDialog -->
-	<sys:String x:Key="String/JpegImageEncodingOptionsDialog.QualityLevel">壓縮品質：{0}</sys:String>
-	<sys:String x:Key="String/JpegImageEncodingOptionsDialog.Title">JPEG 選項</sys:String>
 
 	<!-- MainWindow -->
 	<sys:String x:Key="String/MainWindow.DuplicateSession">建立複本</sys:String>

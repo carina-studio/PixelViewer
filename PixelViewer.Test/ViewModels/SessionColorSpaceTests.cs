@@ -204,6 +204,34 @@ class SessionColorSpaceTests : BaseTests
 
 
 	/// <summary>
+	/// Test for saving the filtered image right after enabling color space management, which needs to wait for rendering and filtering the image again.
+	/// </summary>
+	[Test]
+	public void SavingAfterEnablingColorSpaceManagementTest([Values] ColorSpaceConversionTiming timing) => this.TestOnApplicationThread(async () =>
+	{
+		// open image and apply filter
+		var session = this.session.AsNonNull();
+		this.SetColorSpaceSettings(false, timing, ColorSpace.Display_P3);
+		await this.OpenImageAsync(session, 120, 100, 50);
+		session.ColorSpace = cameraColorSpace;
+		session.RedColorAdjustment = 0.2;
+		Assert.That(await WaitForConditionAsync(() => session.IsFilteringRenderedImageNeeded && session.SaveFilteredImageCommand.CanExecute(new Session.ImageSavingParams()), ConditionTimeout), Is.True, "Image should be filtered.");
+		Assert.That(session.GetColorSpaceOfImageToSave(false), Is.SameAs(cameraColorSpace));
+		Assert.That(session.GetColorSpaceOfImageToSave(true), Is.SameAs(timing == ColorSpaceConversionTiming.BeforeApplyingFilters ? ColorSpace.Display_P3 : cameraColorSpace));
+
+		// enable color space management
+		this.Application.Settings.SetValue(SettingKeys.EnableColorSpaceManagement, true);
+		await session.WaitForImageReadyAsync(CancellationToken.None);
+		Assert.That(session.SaveFilteredImageCommand.CanExecute(new Session.ImageSavingParams()), Is.True, "Image should be able to be saved after waiting.");
+
+		// save
+		var (r, g, b, colorSpace) = await this.SaveImageAsync(session, true);
+		VerifyColorSpace(colorSpace, ColorSpace.Display_P3);
+		VerifyColor((r, g, b), GetDisplayedColor(session).GetValueOrDefault());
+	});
+
+
+	/// <summary>
 	/// Test for saving the filtered image, whose colors should be same as the ones shown on the screen.
 	/// </summary>
 	[Test]

@@ -982,6 +982,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	/// </summary>
 	public const int MinFramePlaybackRate = 1;
 	const int FilterParamsSelectionSampleCount = 256 * 256;
+	const int ImageReadyCheckingInterval = 50;
 	const string IsColorSpaceEmbeddedStateKey = "IsColorSpaceEmbedded";
 	const double MaxEmbeddedThumbnailAspectRatioDifference = 0.02;
 	const double MinFilterParamValueDifference = 0.001;
@@ -3490,6 +3491,17 @@ class Session : ViewModel<IAppSuiteApplication>
 		CheckSourceInsets(this.GetValue(SourceInsetsProp), this.GetValue(ImageWidthProp), this.GetValue(ImageHeightProp), out var region);
 		return region.Width > 0 && region.Height > 0 ? region.Size : null;
 	}
+
+
+	/// <summary>
+	/// Get the color space of the image which is saved by <see cref="SaveFilteredImageCommand"/> or <see cref="SaveRenderedImageCommand"/> when color space management is enabled.
+	/// </summary>
+	/// <param name="isFilteredImage">True to get color space of the image saved by <see cref="SaveFilteredImageCommand"/>.</param>
+	/// <returns>Color space of the image before converting to the color space of the file.</returns>
+	public ColorSpace GetColorSpaceOfImageToSave(bool isFilteredImage) =>
+		isFilteredImage && this.Settings.GetValueOrDefault(SettingKeys.ColorSpaceConversionTiming) == ColorSpaceConversionTiming.BeforeApplyingFilters
+			? this.ScreenColorSpace
+			: this.ColorSpace;
 
 
 	// Get the first word of the given string.
@@ -8363,6 +8375,28 @@ class Session : ViewModel<IAppSuiteApplication>
 	// Wait for the completion of the image filtering which is in progress.
 	Task WaitForImageFilteringCompletionAsync() =>
 		this.imageFilteringCompletionSource?.Task ?? Task.CompletedTask;
+
+
+	/// <summary>
+	/// Wait for the completion of rendering and filtering image, including the ones which have been requested but are not started yet.
+	/// </summary>
+	/// <param name="cancellationToken">Cancellation token.</param>
+	/// <returns>Task of waiting.</returns>
+	public async Task WaitForImageReadyAsync(CancellationToken cancellationToken)
+	{
+		this.VerifyAccess();
+		while (!this.IsDisposed
+			&& this.IsSourceOpened
+			&& this.IsActivated
+			&& (this.hasPendingImageRendering
+				|| this.renderImageAction.IsScheduled
+				|| this.IsRenderingImage
+				|| this.filterImageAction.IsScheduled
+				|| this.IsFilteringRenderedImage))
+		{
+			await Task.Delay(ImageReadyCheckingInterval, cancellationToken);
+		}
+	}
 
 
 	// Wait for the completion of the image rendering which is in progress.

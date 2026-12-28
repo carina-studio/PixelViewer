@@ -2630,20 +2630,30 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 		if (FileFormats.TryGetFormatsByFileName(fileName, out var fileFormats))
 			fileFormat = fileFormats.First();
 
-		// setup parameters
-		var parameters = new Session.ImageSavingParams();
-		if (fileFormat == FileFormats.Jpeg)
-		{
-			var jpegOptions = await new JpegImageEncodingOptionsDialog().ShowDialog<Media.ImageEncoders.ImageEncodingOptions?>(this.attachedWindow);
-			if (jpegOptions == null)
-				return;
-			parameters.Options = jpegOptions.Value;
-		}
-		parameters.FileName = fileName;
-
 		// find encoder
+		var parameters = new Session.ImageSavingParams { FileName = fileName };
 		if (fileFormat != null && Media.ImageEncoders.ImageEncoders.TryGetEncoderByFormat(fileFormat, out var encoder))
 			parameters.Encoder = encoder;
+
+		// select options, the image is saved as PNG if there is no encoder for the format
+		var outputFormat = parameters.Encoder?.Format ?? FileFormats.Png;
+		if (outputFormat == FileFormats.Jpeg || outputFormat == FileFormats.Png || outputFormat == FileFormats.Tiff)
+		{
+			// show dialog
+			var isColorSpaceManagementEnabled = session.IsColorSpaceManagementEnabled;
+			var options = await new ImageEncodingOptionsDialog
+			{
+				FileFormat = outputFormat,
+				ImageColorSpace = session.GetColorSpaceOfImageToSave(saveFilteredImage),
+			}.ShowDialog<Media.ImageEncoders.ImageEncodingOptions?>(this.attachedWindow);
+			if (options is null)
+				return;
+			parameters.Options = options.Value;
+
+			// wait for the image which is rendered again after changing color space management by the application options shown from the dialog
+			if (session.IsColorSpaceManagementEnabled != isColorSpaceManagementEnabled)
+				await session.WaitForImageReadyAsync(CancellationToken.None);
+		}
 
 		// save
 		if (saveFilteredImage)

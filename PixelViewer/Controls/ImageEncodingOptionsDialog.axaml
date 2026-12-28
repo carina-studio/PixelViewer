@@ -1,0 +1,69 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:abControls="using:CarinaStudio.Controls"
+        xmlns:appConverters="using:Carina.PixelViewer.Data.Converters"
+        xmlns:appMedia="using:Carina.PixelViewer.Media"
+        xmlns:asControls="using:CarinaStudio.AppSuite.Controls"
+        xmlns:asXaml="using:CarinaStudio.AppSuite.Xaml"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        x:Class="Carina.PixelViewer.Controls.ImageEncodingOptionsDialog"
+		Name="dialog"
+		Classes="Dialog"
+		Width="{DynamicResource Double/ImageEncodingOptionsDialog.Width}">
+
+	<DockPanel>
+
+		<!-- Control buttons -->
+		<Border Classes="Dialog_ControlButtonsPanel">
+			<StackPanel Classes="Dialog_ControlButtonsPanel">
+				<Button asControls:DialogElement.ButtonRole="Control" Command="{Binding #dialog.GenerateResultCommand}" Content="{asXaml:StringResource Common.OK}"/>
+				<Button asControls:DialogElement.ButtonRole="Control" Command="{Binding #dialog.Close}" Content="{asXaml:StringResource Common.Cancel}"/>
+			</StackPanel>
+		</Border>
+
+		<!-- Content -->
+		<StackPanel Classes="Dialog_ContentPanel_WithItemsGroups">
+
+			<!-- Encoding -->
+			<Border Classes="Dialog_ItemsGroup_Container">
+				<StackPanel>
+
+					<!-- Quality level -->
+					<asControls:DialogItem ItemSize="Small" IsVisible="{Binding #dialog.IsQualityLevelSupported}">
+						<abControls:FormattedTextBlock asControls:TextElement.Role="Label"
+						                               Arg1="{Binding #qualityLevelSlider.Value, StringFormat={}{0:F0}}"
+						                               Format="{asXaml:StringResource ImageEncodingOptionsDialog.QualityLevel}"/>
+						<Slider Name="qualityLevelSlider"
+						        asControls:DialogElement.IsDialogItemInput="True"
+						        Maximum="100"
+						        Minimum="10"
+						        SmallChange="1"
+						        TickFrequency="10"/>
+					</asControls:DialogItem>
+					<Separator asControls:DialogElement.SeparatorType="Item" IsVisible="{Binding #dialog.IsQualityLevelSupported}"/>
+
+					<!-- Color space -->
+					<asControls:DialogItem>
+						<StackPanel>
+							<TextBlock Text="{asXaml:StringResource ImageEncodingOptionsDialog.ColorSpace}" asControls:TextElement.Role="Label"/>
+							<abControls:LinkTextBlock Name="colorSpaceManagementDisabledTextBlock" Command="{Binding #dialog.ShowColorSpaceManagementOptions}" IsVisible="{Binding !#dialog.IsColorSpaceManagementEnabled}" Text="{asXaml:StringResource SessionControl.ColorSpace.Disabled}" asControls:TextElement.Role="DescriptionBelowLabel"/>
+						</StackPanel>
+						<ComboBox Name="colorSpaceComboBox" asControls:DialogElement.IsDialogItemInput="True" IsEnabled="{Binding #dialog.IsColorSpaceManagementEnabled}" ItemsSource="{x:Static appMedia:ColorSpace.BuiltInColorSpaces}">
+							<ComboBox.ItemTemplate>
+								<DataTemplate x:DataType="appMedia:ColorSpace">
+									<TextBlock Text="{Binding Converter={x:Static appConverters:ColorSpaceToStringConverter.Default}}" TextTrimming="CharacterEllipsis"/>
+								</DataTemplate>
+							</ComboBox.ItemTemplate>
+						</ComboBox>
+					</asControls:DialogItem>
+
+				</StackPanel>
+			</Border>
+
+		</StackPanel>
+
+	</DockPanel>
+
+</Window>
