@@ -1,5 +1,7 @@
+using Avalonia;
 using Carina.PixelViewer.Media;
 using Carina.PixelViewer.Media.ImageRenderers;
+using CarinaStudio;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
@@ -164,6 +166,49 @@ class ImageRenderersTests : BaseTests
 			{
 				ImageFormat.Unregister(userDefinedFormat);
 			}
+		});
+	}
+
+
+	/// <summary>
+	/// Test for evaluating dimensions by name of file and name of its directory.
+	/// </summary>
+	/// <param name="path">Path of file relative to a directory whose name has no number.</param>
+	/// <param name="width">Expected width, or 0 if no dimensions should be evaluated.</param>
+	/// <param name="height">Expected height, or 0 if no dimensions should be evaluated.</param>
+	[TestCase("img_64x48.raw", 64, 48)]
+	[TestCase("img_32x24_64x48.raw", 64, 48)]
+	[TestCase("img_128x96.raw", 0, 0)]
+	[TestCase("img.raw", 0, 0)]
+	[TestCase("20261229153000_64x48.raw", 64, 48)]
+	[TestCase("img_64x48_20261229153000.raw", 64, 48)]
+	[TestCase("64_20261229153000_48.raw", 0, 0)]
+	[TestCase("65536x65537_64x48.raw", 64, 48)]
+	[TestCase("641x6700417.raw", 0, 0)]
+	[TestCase("20261229153000/img_64x48.raw", 64, 48)]
+	[TestCase("7x62/img.raw", 7, 62)]
+	[TestCase("7x62/20261229153000.raw", 7, 62)]
+	[TestCase("7x62/img_128x96.raw", 7, 62)]
+	[TestCase("64x48/img_7x62.raw", 7, 62)]
+	[TestCase("7x62/images/img.raw", 0, 0)]
+	[TestCase("7/62.raw", 0, 0)]
+	public void EvaluatingDimensionsByNameTest(string path, int width, int height)
+	{
+		this.TestOnApplicationThread(() =>
+		{
+			// create file of 64x48 pixels
+			string baseDirectory;
+			using (var stream = this.CreateCacheFile())
+				baseDirectory = Path.GetDirectoryName(stream.Name).AsNonNull();
+			var filePath = Path.Combine(baseDirectory, "Dimensions", path);
+			Directory.CreateDirectory(Path.GetDirectoryName(filePath).AsNonNull());
+			File.WriteAllBytes(filePath, new byte[64 * 48]);
+
+			// evaluate dimensions
+			Assert.That(ImageRenderers.TryFindByFormatName("L8", out var renderer), Is.True);
+			using var source = new FileImageDataSource(this.Application, filePath);
+			PixelSize? expectedDimensions = width > 0 ? new PixelSize(width, height) : null;
+			Assert.That(renderer.AsNonNull().EvaluateDimensions(source, AspectRatio.Unknown), Is.EqualTo(expectedDimensions));
 		});
 	}
 }

@@ -53,6 +53,7 @@
 + Fixed image not being shown when color space conversion is performed before applying filters but is not needed.
 + Fixed colors of image not being updated after the color space of screen changes.
 + Fixed small changes of color pre-correction being ignored.
++ Fixed image dimensions not being evaluated from file name when its path contains a long number such as a timestamp.
 + Fixed color gamut being drawn outside of the xy chromaticity diagram.
 + Fixed menu bar not being updated after changing language on macOS.
 + Minor bug fixing.

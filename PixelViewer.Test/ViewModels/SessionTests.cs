@@ -1770,6 +1770,13 @@ namespace Carina.PixelViewer.Test.ViewModels
 				Assert.That(await this.WaitForRenderingAsync(session), Is.True, "Unable to complete first rendering.");
 				try
 				{
+					// render in a format which has all colors with known dimensions, because neither the format left by other tests nor the name of file is suitable
+					Assert.That(ImageRenderers.TryFindByFormatName("BGRA_8888", out var renderer), Is.True);
+					session.ImageRenderer = renderer.AsNonNull();
+					session.ImageWidth = 16;
+					session.ImageHeight = 16;
+					Assert.That(await this.WaitForRenderingAsync(session), Is.True, "Unable to complete rendering in the selected format.");
+
 					// adjust warmth and tint, which are coerced to [-1.0, 1.0]
 					Assert.That(session.HasWarmthAdjustment || session.HasTintAdjustment, Is.False, "Warmth and tint should not be adjusted by default.");
 					Assert.That(SaveState(session), Does.Not.Contain($"\"{nameof(Session.WarmthAdjustment)}\"").And.Not.Contain($"\"{nameof(Session.TintAdjustment)}\""), "Warmth and tint which are not adjusted should not be written to the saved state.");

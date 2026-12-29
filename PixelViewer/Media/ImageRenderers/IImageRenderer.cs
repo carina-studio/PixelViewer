@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -241,43 +242,14 @@ static class ImageRendererExtensions
 		if (maxPixelCount <= 0)
 			return null;
 
-		// evaluate by file name
-		int width;
-		int height;
+		// evaluate by name of file, or by name of its directory if the name of file has no dimensions
 		if (aspectRatio == AspectRatio.Unknown)
 		{
-			if (source is FileImageDataSource fileImageDataSource)
-			{
-				var match = NumberRegex.Match(fileImageDataSource.FileName);
-				if (match.Success && int.TryParse(match.Value, out width))
-				{
-					var minPixelCountDiff = int.MaxValue;
-					PixelSize? nearestDimension = null;
-					match = match.NextMatch();
-					while (match.Success && int.TryParse(match.Value, out height))
-					{
-						try
-						{
-							var pixelCount = (width * height);
-							if (pixelCount <= 0 || pixelCount > maxPixelCount)
-								continue;
-							var diff = (maxPixelCount - pixelCount);
-							if (diff < minPixelCountDiff)
-							{
-								nearestDimension = new PixelSize(width, height);
-								minPixelCountDiff = diff;
-							}
-						}
-						finally
-						{
-							match = match.NextMatch();
-							width = height;
-						}
-					}
-					return nearestDimension;
-				}
-			}
-			return null;
+			if (source is not FileImageDataSource fileImageDataSource)
+				return null;
+			var filePath = fileImageDataSource.FileName;
+			return EvaluateDimensionsByName(Path.GetFileName(filePath), maxPixelCount)
+				?? EvaluateDimensionsByName(Path.GetFileName(Path.GetDirectoryName(filePath)), maxPixelCount);
 		}
 
 		// evaluate by aspect ratio
@@ -286,8 +258,8 @@ static class ImageRendererExtensions
 		var ratio = aspectRatio.CalculateRatio();
 		if (double.IsNaN(ratio))
 			return null;
-		height = (int)Math.Sqrt(maxPixelCount / ratio);
-		width = (int)(height * ratio);
+		var height = (int)Math.Sqrt(maxPixelCount / ratio);
+		var width = (int)(height * ratio);
 		return new PixelSize(
 			width.Let((it) =>
 			{
@@ -302,6 +274,44 @@ static class ImageRendererExtensions
 				return Math.Max(1, it - (it % alignment));
 			})
 		);
+	}
+
+
+	// Evaluate dimensions by the adjacent numbers in given name whose product is the nearest to the maximum pixel count without exceeding it.
+	static PixelSize? EvaluateDimensionsByName(string? name, int maxPixelCount)
+	{
+		// check name
+		if (string.IsNullOrEmpty(name))
+			return null;
+
+		// find the nearest dimensions
+		PixelSize? nearestDimensions = null;
+		var nearestPixelCount = 0L;
+		int? width = null;
+		for (var match = NumberRegex.Match(name); match.Success; match = match.NextMatch())
+		{
+			// skip the number which is too large to be a dimension, such as a timestamp, without pairing the numbers around it
+			if (!int.TryParse(match.Value, out var number))
+			{
+				width = null;
+				continue;
+			}
+
+			// check the dimensions made of previous number and the number
+			if (width is not null)
+			{
+				var pixelCount = (long)width.Value * number;
+				if (pixelCount > nearestPixelCount && pixelCount <= maxPixelCount)
+				{
+					nearestDimensions = new PixelSize(width.Value, number);
+					nearestPixelCount = pixelCount;
+				}
+			}
+
+			// use the number as width of next dimensions
+			width = number;
+		}
+		return nearestDimensions;
 	}
 }
 
