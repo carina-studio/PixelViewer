@@ -53,7 +53,7 @@ interface IMediaMetadata
     /// <summary>
     /// Check whether the metadata has anything worth keeping when saving the media to another file or not.
     /// </summary>
-    /// <remarks>The name of software is not worth keeping by itself, because it is replaced by the software which saves the media.</remarks>
+    /// <remarks>The name of software is not worth keeping by itself, because the software which saves the media adds its own name anyway.</remarks>
     bool HasContentToKeep { get; }
 
 

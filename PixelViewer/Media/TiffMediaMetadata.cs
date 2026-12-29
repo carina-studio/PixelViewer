@@ -318,7 +318,7 @@ class TiffMediaMetadata(int ifdIndex = 0) : IMediaMetadata
                 switch (ifdName)
                 {
                     case IfdNames.Default when tagId is SoftwareTagId or XmpTagId:
-                        // the software is replaced when saving the media, and the XMP data is represented by another metadata
+                        // the software is always written when saving the media, and the XMP data is represented by another metadata
                         break;
                     case IfdNames.Gps when !hasGeoLocation:
                         break;
