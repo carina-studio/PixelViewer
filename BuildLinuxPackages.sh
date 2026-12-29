@@ -183,6 +183,9 @@ for i in "${!RID_LIST[@]}"; do
         exit 1
     fi
 
+    # delete symbols
+    rm -f ./$APP_NAME/bin/$CONFIG/$FRAMEWORK/$RID/publish/*.pdb
+
     # zip package
     ditto -c -k --sequesterRsrc "./$APP_NAME/bin/$CONFIG/$FRAMEWORK/$RID/publish/" "./Packages/$VERSION/$APP_NAME-$PACKAGE_VERSION-$RID.zip"
     if [ "$?" != "0" ]; then

@@ -195,6 +195,11 @@ REM Build packages
         exit /b 1
     )
 
+    REM Delete symbols
+    if exist %APP_NAME%\bin\%CONFIG%\%FRAMEWORK%\%%r\publish\*.pdb (
+        del /Q %APP_NAME%\bin\%CONFIG%\%FRAMEWORK%\%%r\publish\*.pdb
+    )
+
     REM Generate package
     start /Wait PowerShell -ExecutionPolicy RemoteSigned -NoLogo -Command Compress-Archive -Force -Path %APP_NAME%\bin\%CONFIG%\%FRAMEWORK%\%%r\publish\* -DestinationPath Packages\%CURRENT_VERSION%\%APP_NAME%-%PACKAGE_VERSION%-%%r.zip
     if !ERRORLEVEL! neq 0 (
