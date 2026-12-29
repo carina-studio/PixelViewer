@@ -25,11 +25,13 @@ using System.Text.Json;
 const int RetryCount = 3;
 const int RetryInterval = 10000;
 
-// package manifests to verify, relative to root of repository
+// package manifests to verify, relative to root of repository. The ones which don't exist are skipped
 string[] manifestFileNames =
 [
     "PackageManifest.json",
     "PackageManifest-Preview.json",
+    "PackageManifest-WindowsInstaller.json",
+    "PackageManifest-WindowsInstaller-Preview.json",
 ];
 
 // state
