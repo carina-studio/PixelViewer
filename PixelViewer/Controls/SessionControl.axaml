@@ -150,6 +150,71 @@
 			</MenuItem>
 		</ContextMenu>
 
+		<!-- Actions of file in directory file list -->
+		<ContextMenu x:Key="directoryFileActionsMenu" Placement="Pointer">
+			<MenuItem Click="OnOpenDirectoryFileMenuItemClick" Header="{asXaml:StringResource Common.Open}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.OpenFile.Outline}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<MenuItem Click="OnOpenDirectoryFileInNewTabMenuItemClick" Header="{asXaml:StringResource SessionControl.DirectoryFileList.OpenInNewTab}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.Add}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<Separator/>
+			<MenuItem Click="OnCopyDirectoryFilePathMenuItemClick" Header="{asXaml:StringResource SessionControl.CopyFilePath}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.Copy.Outline}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<MenuItem Click="OnShowDirectoryFileInFileManagerMenuItemClick" Header="{asXaml:StringResource SessionControl.ShowFileInExplorer}" IsEnabled="{x:Static c:Platform.IsOpeningFileManagerSupported}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" Source="{StaticResource Image/Icon.FileManager.Outline}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<Separator/>
+			<MenuItem Click="OnMoveDirectoryFileToTrashMenuItemClick" Header="{asXaml:StringResource SessionControl.DirectoryFileList.MoveToTrash}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon">
+						<DrawingImage>
+							<GeometryDrawing Brush="{DynamicResource Brush/Icon.Error}" Geometry="{StaticResource Geometry/Icon.Delete.Outline}"/>
+						</DrawingImage>
+					</Image>
+				</MenuItem.Icon>
+			</MenuItem>
+		</ContextMenu>
+
+		<!-- Sorting of directory file list -->
+		<ContextMenu x:Key="directoryFileSortingMenu" Placement="Bottom">
+			<MenuItem Click="OnDirectoryFileSortingMenuItemClick" Header="{asXaml:StringResource SessionControl.DirectoryFileList.SortKey.Name}" Tag="{x:Static appViewModels:FileSortKey.Name}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" IsVisible="False" Source="{DynamicResource Image/Icon.Checked.Thin}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<MenuItem Click="OnDirectoryFileSortingMenuItemClick" Header="{asXaml:StringResource SessionControl.DirectoryFileList.SortKey.LastModifiedTime}" Tag="{x:Static appViewModels:FileSortKey.LastModifiedTime}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" IsVisible="False" Source="{DynamicResource Image/Icon.Checked.Thin}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<MenuItem Click="OnDirectoryFileSortingMenuItemClick" Header="{asXaml:StringResource SessionControl.DirectoryFileList.SortKey.Size}" Tag="{x:Static appViewModels:FileSortKey.Size}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" IsVisible="False" Source="{DynamicResource Image/Icon.Checked.Thin}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<Separator/>
+			<MenuItem Click="OnDirectoryFileSortingMenuItemClick" Header="{asXaml:StringResource SessionControl.DirectoryFileList.SortOrder.Ascending}" Tag="{x:Static appViewModels:FileSortOrder.Ascending}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" IsVisible="False" Source="{DynamicResource Image/Icon.Checked.Thin}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+			<MenuItem Click="OnDirectoryFileSortingMenuItemClick" Header="{asXaml:StringResource SessionControl.DirectoryFileList.SortOrder.Descending}" Tag="{x:Static appViewModels:FileSortOrder.Descending}">
+				<MenuItem.Icon>
+					<Image Classes="MenuItem_Icon" IsVisible="False" Source="{DynamicResource Image/Icon.Checked.Thin}"/>
+				</MenuItem.Icon>
+			</MenuItem>
+		</ContextMenu>
+
 		<!-- Save profile -->
 		<ContextMenu x:Key="saveProfileMenu" Placement="Bottom">
 			<MenuItem Command="{Binding SaveProfileCommand}" Header="{asXaml:StringResource SessionControl.SaveProfile}"/>
@@ -564,6 +629,18 @@
 						</Panel>
 					</ToggleButton>
 
+					<!-- Directory file list -->
+					<ToggleButton Name="directoryFileListPanelButton" IsChecked="{Binding DirectoryFileList.IsPanelVisible, Mode=TwoWay}" asControls:ToolbarElement.Role="Button" ToolTip.Tip="{asXaml:StringResource SessionControl.DirectoryFileListPanel}">
+						<Panel>
+							<Image asControls:ToolbarElement.Role="Icon" Source="{StaticResource Image/Icon.FileManager.Outline}" IsVisible="{Binding !$parent[ToggleButton].IsChecked}"/>
+							<Image asControls:ToolbarElement.Role="Icon" IsVisible="{Binding $parent[ToggleButton].IsChecked}">
+								<DrawingImage>
+									<GeometryDrawing Brush="{DynamicResource Brush/Icon.Light}" Geometry="{StaticResource Geometry/Icon.FileManager.Outline}"/>
+								</DrawingImage>
+							</Image>
+						</Panel>
+					</ToggleButton>
+
 				</StackPanel>
 			</Border>
 
@@ -631,6 +708,89 @@
 					</StackPanel>
 				</ScrollViewer>
 			</Border>
+
+			<!-- Directory file list -->
+			<Grid Name="directoryFileListPanel" 
+			      Background="{DynamicResource Brush/WorkingArea.Panel.Background}" 
+			      Grid.Column="1" 
+			      Grid.RowSpan="3" 
+			      IsVisible="{Binding DirectoryFileList.IsPanelVisible}" 
+			      RowDefinitions="Auto,*">
+
+				<!-- Header -->
+				<Border Classes="SessionControl_DirectoryFileList_Header" IsVisible="{Binding DirectoryFileList.DirectoryPath, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}">
+					<Grid ColumnDefinitions="*,Auto">
+						<TextBlock Classes="SessionControl_DirectoryFileList_Header_Title" Text="{Binding DirectoryFileList.DirectoryName}" ToolTip.Tip="{Binding DirectoryFileList.DirectoryPath}"/>
+						<ToggleButton Name="directoryFileSortingButton" 
+						        Click="OnDirectoryFileSortingButtonClick" 
+						        Grid.Column="1" 
+						        asControls:ToolbarElement.Role="SmallButton" 
+						        ToolTip.Tip="{asXaml:StringResource SessionControl.DirectoryFileList.Sort}">
+							<Panel>
+								<Image asControls:ToolbarElement.Role="SmallIcon" IsVisible="{Binding !$parent[ToggleButton].IsChecked}" Source="{StaticResource Image/Icon.Sort}"/>
+								<Image asControls:ToolbarElement.Role="SmallIcon" IsVisible="{Binding $parent[ToggleButton].IsChecked}" Source="{StaticResource Image/Icon.Sort.Light}"/>
+							</Panel>
+						</ToggleButton>
+					</Grid>
+				</Border>
+
+				<!-- Files -->
+				<asControls:ListBox Name="directoryFileListBox" 
+				                    Background="{x:Static Brushes.Transparent}" 
+				                    BorderThickness="0" 
+				                    ContextRequested="OnDirectoryFileListBoxContextRequested" 
+				                    DoubleTapped="OnDirectoryFileListBoxDoubleTapped" 
+				                    Grid.Row="1" 
+				                    IsVisible="{Binding DirectoryFileList.DirectoryPath, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}" 
+				                    ItemsSource="{Binding DirectoryFileList.Files}" 
+				                    SelectionMode="Multiple">
+					<asControls:ListBox.ItemTemplate>
+						<DataTemplate x:DataType="appViewModels:IFileInfo">
+							<DockPanel Background="{x:Static Brushes.Transparent}" 
+							           ToolTip.HorizontalOffset="{StaticResource Double/SessionControl.Histogram.ToolTip.HorizontalOffset}" 
+							           ToolTip.Placement="Right">
+								<ToolTip.Tip>
+									<StackPanel Orientation="Vertical">
+										<TextBlock FontWeight="Bold" Text="{Binding Name}"/>
+										<TextBlock IsVisible="{Binding Dimension, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}" Text="{Binding Dimension, Converter={x:Static appConverters:PixelSizeToStringConverter.Default}}"/>
+										<TextBlock Text="{Binding Size, Converter={x:Static asConverters:FileSizeConverter.Default}}"/>
+										<TextBlock Text="{Binding LastModifiedTime, StringFormat={}{0:G}}"/>
+									</StackPanel>
+								</ToolTip.Tip>
+								<Border Classes="SessionControl_DirectoryFileList_OpenedIndicator" DockPanel.Dock="Left" IsVisible="{Binding IsOpened}"/>
+								<Border Classes="SessionControl_DirectoryFileList_OpenedIndicator_Placeholder" DockPanel.Dock="Left" IsVisible="{Binding !IsOpened}"/>
+								<Panel Classes="SessionControl_DirectoryFileList_Thumbnail" DockPanel.Dock="Left">
+									<Image Classes="SessionControl_DirectoryFileList_Thumbnail_Image" IsVisible="{Binding Thumbnail, Converter={x:Static aConverters:ObjectConverters.IsNotNull}}" Source="{Binding Thumbnail}"/>
+									<Image Classes="SessionControl_DirectoryFileList_Thumbnail_Icon" IsVisible="{Binding Thumbnail, Converter={x:Static aConverters:ObjectConverters.IsNull}}">
+										<Image.Source>
+											<DrawingImage>
+												<GeometryDrawing Brush="{Binding $parent[DockPanel].(TextElement.Foreground)}" Geometry="{StaticResource Geometry/Icon.File.Outline}"/>
+											</DrawingImage>
+										</Image.Source>
+									</Image>
+								</Panel>
+								<StackPanel Orientation="Vertical" VerticalAlignment="Center">
+									<TextBlock asControls:TextElement.Role="Label" Text="{Binding Name}" TextWrapping="NoWrap"/>
+									<TextBlock asControls:TextElement.Role="DescriptionBelowLabel" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+										<Run Text="{Binding Size, Converter={x:Static asConverters:FileSizeConverter.Default}}"/>
+										<Run Text="  "/>
+										<Run Text="{Binding LastModifiedTime, StringFormat={}{0:g}}"/>
+									</TextBlock>
+								</StackPanel>
+							</DockPanel>
+						</DataTemplate>
+					</asControls:ListBox.ItemTemplate>
+				</asControls:ListBox>
+
+				<!-- Hint of no directory -->
+				<TextBlock Classes="SessionControl_BottomPanel_Hint" 
+				           Grid.Row="1" 
+				           IsVisible="{Binding DirectoryFileList.DirectoryPath, Converter={x:Static aConverters:ObjectConverters.IsNull}}" 
+				           Margin="{StaticResource Thickness/SessionControl.BottomPanel.Hint.Margin}" 
+				           Text="{asXaml:StringResource SessionControl.DirectoryFileList.NoDirectory}" 
+				           VerticalAlignment="Center"/>
+
+			</Grid>
 
 			<!-- Background of image viewer and bottom panel -->
 			<Border Background="{DynamicResource Brush/WorkingArea.Background}"
@@ -913,7 +1073,7 @@
 			              DragStarted="OnHistogramsPanelSplitterDragStarted"
 			              Grid.Column="2"
 			              Grid.RowSpan="3"
-			              IsVisible="{Binding IsHistogramsVisible}"/>
+			              IsVisible="{asXaml:OrBindings {Binding IsHistogramsVisible}, {Binding DirectoryFileList.IsPanelVisible}}"/>
 
 			<!-- Splitter of bottom panel, declared after the splitter of histograms so that it is drawn over it -->
 			<GridSplitter Background="{x:Static Brushes.Transparent}"

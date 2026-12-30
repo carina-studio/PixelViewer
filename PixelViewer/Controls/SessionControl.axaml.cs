@@ -369,6 +369,24 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 		this.colorSpaceComboBox = this.Get<ComboBox>(nameof(colorSpaceComboBox));
 		SetupFilterParamsSlider("contrastAdjustment", ContrastAdjustmentGroup);
 		SetupSidePanelExpander("dimensionsParamsExpander", IsDimensionsParamsExpandedKey);
+		this.directoryFileActionsMenu = ((ContextMenu)this.Resources[nameof(directoryFileActionsMenu)].AsNonNull()).Also(it =>
+			it.Closed += this.OnDirectoryFileActionsMenuClosed);
+		this.directoryFileListBox = this.Get<ListBox>(nameof(directoryFileListBox)).Also(it =>
+		{
+			it.AddHandler(KeyDownEvent, this.OnDirectoryFileListBoxKeyDown, RoutingStrategies.Tunnel);
+			it.AddHandler(KeyUpEvent, this.OnDirectoryFileListBoxKeyUp, RoutingStrategies.Tunnel);
+			it.AddHandler(PointerMovedEvent, this.OnDirectoryFileListBoxPointerMoved, RoutingStrategies.Tunnel);
+			it.AddHandler(PointerPressedEvent, this.OnDirectoryFileListBoxPointerPressed, RoutingStrategies.Tunnel);
+			it.AddHandler(PointerReleasedEvent, this.OnDirectoryFileListBoxPointerReleased, RoutingStrategies.Tunnel);
+			it.GetObservable(IsKeyboardFocusWithinProperty).Subscribe(this.OnDirectoryFileListBoxFocusWithinChanged, skipOnNextDuringSubscription: true);
+		});
+		this.directoryFileListPanel = this.Get<Control>(nameof(directoryFileListPanel));
+		this.directoryFileSortingButton = this.Get<ToggleButton>(nameof(directoryFileSortingButton));
+		this.directoryFileSortingMenu = ((ContextMenu)this.Resources[nameof(directoryFileSortingMenu)].AsNonNull()).Also(it =>
+		{
+			it.Closed += (_, _) => this.SynchronizationContext.Post(() => this.directoryFileSortingButton.IsChecked = false);
+			it.Opened += (_, _) => this.SynchronizationContext.Post(() => this.directoryFileSortingButton.IsChecked = true);
+		});
 		this.evaluateImageDimensionsButton = this.Get<ToggleButton>(nameof(this.evaluateImageDimensionsButton));
 		this.evaluateImageDimensionsMenu = ((ContextMenu)this.Resources[nameof(evaluateImageDimensionsMenu)].AsNonNull()).Also(it =>
 		{
@@ -483,7 +501,7 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 		{
 			column.GetObservable(ColumnDefinition.WidthProperty).Subscribe(new Observer<GridLength>(_ =>
 			{
-				if (this.DataContext is Session session && session.IsHistogramsVisible)
+				if (this.DataContext is Session session && (session.IsHistogramsVisible || session.DirectoryFileList.IsPanelVisible))
 					session.HistogramsPanelSize = column.Width.Value;
 			}));
 		});
@@ -533,7 +551,10 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 			else
 				this.keepSidePanelVisible = false;
 			if (!this.keepHistogramsVisible)
+			{
 				session.IsHistogramsVisible = false;
+				session.DirectoryFileList.IsPanelVisible = false;
+			}
 			else
 				this.keepHistogramsVisible = false;
 		});
@@ -1093,19 +1114,11 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 		this.UpdateCanShowProgressBar();
 
 		// setup panels
+		this.AttachToDirectoryFileList(session.DirectoryFileList);
 		this.AttachToSessionForSyncView(session);
 		this.UpdateBottomPanelState();
 		this.UpdateSidePanelState(session);
-		if (session.IsHistogramsVisible)
-		{
-			this.histogramsPanelColumn.MinWidth = Session.MinHistogramsPanelSize;
-			this.histogramsPanelColumn.Width = new GridLength(session.HistogramsPanelSize, GridUnitType.Pixel);
-		}
-		else
-		{
-			this.histogramsPanelColumn.MinWidth = 0;
-			this.histogramsPanelColumn.Width = new GridLength(0, GridUnitType.Pixel);
-		}
+		this.UpdateLeftPanelState(session);
 
 		// update rendered image
 		this.updateEffectiveRenderedImageAction.Schedule();
@@ -1189,6 +1202,7 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 	    // detach
 	    session.ImageSavingCompleted -= this.OnImageSavingCompleted;
 	    session.PropertyChanged -= this.OnSessionPropertyChanged;
+	    this.DetachFromDirectoryFileList(session.DirectoryFileList);
 	    this.DetachFromSessionForSyncView(session);
 	    this.pendingImageViewportCenter = null;
 	    this.canOpenSourceFile.Unbind();
@@ -1268,7 +1282,7 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 	// Called when drag over.
 	void OnDragOver(object? sender, DragEventArgs e)
 	{
-		if (e.DataTransfer.HasFiles)
+		if (e.DataTransfer.HasFiles && !this.IsDraggingDirectoryFilesOverList(e))
 		{
 			e.DragEffects = DragDropEffects.Copy;
 			e.Handled = true;
@@ -1281,6 +1295,8 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 	// Called when dropped.
 	void OnDrop(object? sender, DragEventArgs e)
 	{
+		if (this.IsDraggingDirectoryFilesOverList(e))
+			return;
 		_ = this.DropDataAsync(e.DataTransfer, e.KeyModifiers);
 		e.Handled = true;
 	}
@@ -1739,7 +1755,7 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 			{
 				case Key.D:
 					// show the image without filters while the key is being held, which repeats this event
-					if (!isFocusedOnEditor && session.IsFilteringRenderedImageNeeded)
+					if (!isFocusedOnEditor && !this.IsFocusedOnDirectoryFileList && session.IsFilteringRenderedImageNeeded)
 					{
 						this.isShowingUnfilteredImageByKey = true;
 						this.UpdateShowingUnfilteredImage(session);
@@ -1748,7 +1764,7 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 					break;
 				case Key.F:
 					// show the image of another window in Sync View while the key is being held, which repeats this event
-					if (!isFocusedOnEditor && this.IsSyncViewEnabled)
+					if (!isFocusedOnEditor && !this.IsFocusedOnDirectoryFileList && this.IsSyncViewEnabled)
 					{
 						this.isBlinkComparingByKey = true;
 						this.UpdateBlinkComparison();
@@ -1793,7 +1809,7 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 		var focusedElement = this.attachedWindow?.FocusManager.GetFocusedElement();
 		if (focusedElement is Visual focusedVisual)
 		{
-			if (focusedElement is TextBox || focusedElement is NumericUpDown || this.IsFocusedOnBottomPanel)
+			if (focusedElement is TextBox || focusedElement is NumericUpDown || this.IsFocusedOnBottomPanel || this.IsFocusedOnDirectoryFileList)
 			{
 				this.pressedKeys.Remove(e.Key);
 				return;
@@ -2022,14 +2038,9 @@ partial class SessionControl : UserControl<IAppSuiteApplication>
 				if (session.IsHistogramsVisible)
 				{
 					this.keepHistogramsVisible = true;
-					this.histogramsPanelColumn.MinWidth = Session.MinHistogramsPanelSize;
-					this.histogramsPanelColumn.Width = new GridLength(session.HistogramsPanelSize, GridUnitType.Pixel);
+					session.DirectoryFileList.IsPanelVisible = false;
 				}
-				else
-				{
-					this.histogramsPanelColumn.MinWidth = 0;
-					this.histogramsPanelColumn.Width = new GridLength(0, GridUnitType.Pixel);
-				}
+				this.UpdateLeftPanelState(session);
 				break;
 			case nameof(Session.IsProcessingImage):
 				this.UpdateCanShowProgressBar();

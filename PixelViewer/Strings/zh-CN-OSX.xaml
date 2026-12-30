@@ -7,6 +7,14 @@
 	<sys:String x:Key="String/App.Shutdown">退出 PixelViewer</sys:String>
 
 	<!-- SessionControl -->
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.CannotMoveLockedFileToTrash">'{0}' 已锁定，无法移到废纸篓。</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.CloseTabAfterMovingToTrash">'{0}' 已移到废纸篓，是否要关闭此标签页？若保留标签页，下次绘制图像时可能会失败。</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.ConfirmMovingToTrash">您是否确定要将 '{0}' 移到废纸篓？</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.ConfirmMovingToTrash.Multiple">您是否确定要将 {0} 个文件移到废纸篓？</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MoveToTrash">移到废纸篓</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MovingToTrashFailed">无法将 '{0}' 移到废纸篓。</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MovingToTrashFailed.Multiple">无法将 {0} 个文件移到废纸篓。</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.NoPermissionToMoveFileToTrash">您没有将 '{0}' 移到废纸篓的权限。</sys:String>
 	<sys:String x:Key="String/SessionControl.DragDropHint.Section2">(⌘O) 以打开图像文件。</sys:String>
 	<sys:String x:Key="String/SessionControl.FitRenderedImageToViewport">调整至窗口大小 (⌘0)</sys:String>
 	<sys:String x:Key="String/SessionControl.OpenSourceFile">打开图像文件 (⌘O)</sys:String>

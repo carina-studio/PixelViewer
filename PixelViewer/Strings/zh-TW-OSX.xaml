@@ -7,6 +7,14 @@
 	<sys:String x:Key="String/App.Shutdown">結束 PixelViewer</sys:String>
 
 	<!-- SessionControl -->
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.CannotMoveLockedFileToTrash">'{0}' 已鎖定，無法移至垃圾桶。</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.CloseTabAfterMovingToTrash">'{0}' 已移至垃圾桶，是否要關閉此分頁？若保留分頁，下次繪製影像時可能會失敗。</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.ConfirmMovingToTrash">您是否確定要將 '{0}' 移至垃圾桶？</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.ConfirmMovingToTrash.Multiple">您是否確定要將 {0} 個檔案移至垃圾桶？</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MoveToTrash">移至垃圾桶</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MovingToTrashFailed">無法將 '{0}' 移至垃圾桶。</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MovingToTrashFailed.Multiple">無法將 {0} 個檔案移至垃圾桶。</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.NoPermissionToMoveFileToTrash">您沒有將 '{0}' 移至垃圾桶的權限。</sys:String>
 	<sys:String x:Key="String/SessionControl.DragDropHint.Section2">(⌘O) 以開啟影像檔案。</sys:String>
 	<sys:String x:Key="String/SessionControl.FitRenderedImageToViewport">調整至視窗大小 (⌘0)</sys:String>
 	<sys:String x:Key="String/SessionControl.OpenSourceFile">開啟影像檔案 (⌘O)</sys:String>

@@ -4,6 +4,14 @@
 					xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
 	<!-- SessionControl -->
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.CannotMoveLockedFileToTrash">'{0}' is locked and cannot be moved to the Trash.</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.CloseTabAfterMovingToTrash">'{0}' has been moved to the Trash. Do you want to close this tab? If the tab is kept, rendering the image may fail the next time it is rendered.</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.ConfirmMovingToTrash">Are you sure you want to move '{0}' to the Trash?</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.ConfirmMovingToTrash.Multiple">Are you sure you want to move {0} files to the Trash?</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MoveToTrash">Move to Trash</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MovingToTrashFailed">Unable to move '{0}' to the Trash.</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.MovingToTrashFailed.Multiple">Unable to move {0} files to the Trash.</sys:String>
+	<sys:String x:Key="String/SessionControl.DirectoryFileList.NoPermissionToMoveFileToTrash">You do not have permission to move '{0}' to the Trash.</sys:String>
 	<sys:String x:Key="String/SessionControl.DragDropHint.Section1">Click</sys:String>
 	<sys:String x:Key="String/SessionControl.DragDropHint.Section2">(Ctrl+O) to open image file.</sys:String>
 	<sys:String x:Key="String/SessionControl.ShowFileInExplorer">Show File in File Manager</sys:String>

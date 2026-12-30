@@ -28,6 +28,8 @@
 	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.Custom">#0085e5</Color>
 	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.EmbeddedInFile">#007f7f</Color>
 	<Color x:Key="Color/SessionControl.ColorSpaceLabel.Border.SystemDefined">#ae00ff</Color>
+	<Color x:Key="Color/SessionControl.DirectoryFileList.Header.Background">#222222</Color>
+	<Color x:Key="Color/SessionControl.DirectoryFileList.Header.Border">#333333</Color>
 	<Color x:Key="Color/SessionControl.FilterParamsSlider.Track.Brightness.End">#ffffff</Color>
 	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background">#000000</Color>
 	<Color x:Key="Color/SessionControl.ImageFormatCategoryLabel.Background.ARGB">#34004d</Color>

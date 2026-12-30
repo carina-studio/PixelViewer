@@ -10,6 +10,7 @@ using Carina.PixelViewer.Media.ImageEncoders;
 using Carina.PixelViewer.Media.ImageFilters;
 using Carina.PixelViewer.Media.ImageRenderers;
 using Carina.PixelViewer.Media.Profiles;
+using Carina.PixelViewer.Media.Thumbnails;
 using CarinaStudio;
 using CarinaStudio.Animation;
 using CarinaStudio.AppSuite;
@@ -1065,6 +1066,7 @@ class Session : ViewModel<IAppSuiteApplication>
 	readonly int[] effectiveBits = new int[ImageFormat.MaxPlaneCount];
 	readonly Observer<ColorSpace> effectiveScreenColorSpaceObserver;
 	IDisposable? effectiveScreenColorSpaceObserverToken;
+	CancellationTokenSource? fallbackThumbnailCancellationTokenSource;
 	ImageRenderingProfile? fileFormatProfile;
 	readonly ScheduledAction filterImageAction;
 	ImageFrame? filteredImageFrame;
@@ -1318,6 +1320,9 @@ class Session : ViewModel<IAppSuiteApplication>
 		// attach to application
 		app.PropertyChanged += this.OnApplicationPropertyChanged;
 		this.SetValue(IsProVersionActivatedProp, (app as App)?.IsProVersionActivated == true);
+
+		// create view-model of files in directory of source
+		this.DirectoryFileList = new(this);
 
 		// setup rendered images memory usage
 		this.SetValue(TotalRenderedImagesMemoryUsageProp, SharedRenderedImagesMemoryUsage.Value);
@@ -2228,6 +2233,7 @@ class Session : ViewModel<IAppSuiteApplication>
 
 		// update state, name of source file is cleared by CloseSource()
 		this.SetValue(SourceSizeStringProp, null);
+		this.UpdateDirectoryFileListSourceFiles();
 		
 		// reset scaling
 		this.FitImageToViewport = true;
@@ -2252,6 +2258,7 @@ class Session : ViewModel<IAppSuiteApplication>
 		this.IsFilterPanelVisible = false;
 		this.IsHistogramsVisible = false;
 		this.IsRenderingParametersPanelVisible = false;
+		this.DirectoryFileList.IsPanelVisible = false;
 	}
 
 
@@ -2260,6 +2267,10 @@ class Session : ViewModel<IAppSuiteApplication>
 	{
 		// stop frame playback
 		this.StopPlayingFrames();
+
+		// stop loading thumbnail to replace the missing embedded one
+		this.fallbackThumbnailCancellationTokenSource?.Cancel();
+		this.fallbackThumbnailCancellationTokenSource = null;
 
 		// clear selected pixel
 		this.SelectRenderedImagePixel(-1, -1);
@@ -2438,6 +2449,7 @@ class Session : ViewModel<IAppSuiteApplication>
 		this.canOpenSource.Update(true);
 		this.SetValue(SourceSizeStringProp, source.Size.ToFileSizeString());
 		this.UpdateCanSaveDeleteProfile();
+		this.UpdateDirectoryFileListSourceFiles();
 
 		// apply base exposure and RGB gains of the user-defined profile which is kept selected, they may have been changed since the profile was applied
 		var profile = this.Profile;
@@ -2456,8 +2468,15 @@ class Session : ViewModel<IAppSuiteApplication>
 		// apply profile
 		applyProfile();
 
-		// show the thumbnail embedded in the source as placeholder until the image is rendered
+		// show the thumbnail embedded in the source as placeholder until the image is rendered, or load one from the thumbnails of files if no thumbnail is embedded
 		this.ShowEmbeddedThumbnail();
+		if (this.Profile is { Type: ImageRenderingProfileType.FileFormat, Thumbnail: null } fileFormatProfile
+		    && this.imageDataSource is FileImageDataSource
+		    && this.SourceFileName is string sourceFileName)
+		{
+			this.fallbackThumbnailCancellationTokenSource = new();
+			_ = this.LoadFallbackThumbnailAsync(fileFormatProfile, sourceFileName, this.fallbackThumbnailCancellationTokenSource.Token);
+		}
 
 		// render image
 		if (this.Settings.GetValueOrDefault(SettingKeys.EvaluateImageDimensionsAfterOpeningSourceFile) && this.Profile.Type == ImageRenderingProfileType.Default)
@@ -2731,13 +2750,23 @@ class Session : ViewModel<IAppSuiteApplication>
 	public IList<DemosaicingAlgorithm> DemosaicingAlgorithms { get; }
 
 
+	/// <summary>
+	/// Get view-model of the list of files in the directory of the source.
+	/// </summary>
+	public DirectoryFileListViewModel DirectoryFileList { get; }
+
+
 	// Dispose.
 	protected override void Dispose(bool disposing)
 	{
 		// close source file
 		if (disposing)
 			this.CloseSource(true);
-		
+
+		// stop listing files in directory of source
+		if (disposing)
+			this.DirectoryFileList.Dispose();
+
 		// detach from application
 		this.Application.PropertyChanged -= this.OnApplicationPropertyChanged;
 
@@ -4158,6 +4187,38 @@ class Session : ViewModel<IAppSuiteApplication>
 	public bool IsZooming => this.GetValue(IsZoomingProp);
 
 
+	// Load thumbnail of the source file from ThumbnailManager to be shown as placeholder, when no thumbnail is embedded in the file.
+	async Task LoadFallbackThumbnailAsync(ImageRenderingProfile profile, string fileName, CancellationToken cancellationToken)
+	{
+		// get thumbnail, the file has just been parsed so the providers which parse it are skipped
+		ThumbnailResult result;
+		try
+		{
+			var fileInfo = new FileInfo(fileName);
+			var key = new ThumbnailKey(fileName, fileInfo.Length, fileInfo.LastWriteTimeUtc.Ticks, ThumbnailSize.Default);
+			result = await ThumbnailManager.Default.GetThumbnailAsync(key, false, true, cancellationToken);
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			this.Logger.LogWarning(ex, "Load fallback thumbnail: '{fileName}' [io_error]", fileName);
+			return;
+		}
+		if (result.Thumbnail is null)
+			return;
+
+		// turn the thumbnail back to the orientation the image is stored in, the profile turns it when showing
+		var thumbnail = await Task.Run(() => ThumbnailBitmaps.InvertTransform(result.Thumbnail, profile.Orientation, profile.FlipX, profile.FlipY), cancellationToken);
+		cancellationToken.ThrowIfCancellationRequested();
+		if (this.IsDisposed || this.Profile != profile || profile.Thumbnail is not null || this.HasRenderedImage)
+			return;
+
+		// show thumbnail
+		this.Logger.LogDebug("Load fallback thumbnail: '{fileName}' [ok], size: {width}x{height}", fileName, thumbnail.PixelSize.Width, thumbnail.PixelSize.Height);
+		profile.Thumbnail = thumbnail;
+		this.ShowEmbeddedThumbnail();
+	}
+
+
 	/// <summary>
 	/// Get <see cref="Geometry"/> of luminance histogram.
 	/// </summary>
@@ -4909,6 +4970,7 @@ class Session : ViewModel<IAppSuiteApplication>
 			this.SetValue(IsOpeningSourceProp, false);
 			this.canOpenSource.Update(true);
 			this.canZoomTo.Update(false);
+			this.UpdateDirectoryFileListSourceFiles();
 
 			// update title
 			this.UpdateTitle();
@@ -6983,6 +7045,9 @@ class Session : ViewModel<IAppSuiteApplication>
 		this.SetValue(IsImageFlippedXProp, isImageFlippedX);
 		this.SetValue(IsImageFlippedYProp, isImageFlippedY);
 
+		// restore list of files in directory of source
+		this.DirectoryFileList.RestoreState(savedState);
+
 		this.Logger.LogWarning("State restored");
 
 		// start rendering
@@ -7493,6 +7558,9 @@ class Session : ViewModel<IAppSuiteApplication>
 		writer.WriteBoolean(nameof(IsRenderingParametersPanelVisible), this.IsRenderingParametersPanelVisible);
 		writer.WriteNumber(nameof(RequestedImageDisplayScale), this.GetValue(RequestedImageDisplayScaleProp));
 		writer.WriteNumber(nameof(RenderingParametersPanelSize), this.RenderingParametersPanelSize);
+
+		// list of files in directory of source
+		this.DirectoryFileList.SaveState(writer);
 
 		// other state
 		if (this.CustomTitle is not null)
@@ -8205,6 +8273,18 @@ class Session : ViewModel<IAppSuiteApplication>
 			}
 			++index;
 		}
+	}
+
+
+	// Pass files of the current source to the list of files in directory of source.
+	void UpdateDirectoryFileListSourceFiles()
+	{
+		IList<string> fileNames = this.imageDataSource switch
+		{
+			IFileSequenceImageDataSource fileSequenceImageDataSource => fileSequenceImageDataSource.FileNames,
+			_ => this.SourceFileName is string fileName ? [ fileName ] : [],
+		};
+		this.DirectoryFileList.SetSourceFiles(fileNames);
 	}
 
 

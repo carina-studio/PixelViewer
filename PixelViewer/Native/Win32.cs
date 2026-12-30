@@ -13,6 +13,7 @@ static class Win32
     const string Gdi32Lib = "Gdi32";
     const string Kernel32Lib = "Kernel32";
     const string MscmsLib = "Mscms";
+    const string Shell32Lib = "Shell32";
     const string User32Lib = "User32";
 
 
@@ -107,6 +108,25 @@ static class Win32
     }
 
 
+    public enum FO : uint
+    {
+        MOVE = 0x0001,
+        COPY = 0x0002,
+        DELETE = 0x0003,
+        RENAME = 0x0004,
+    }
+
+
+    [Flags]
+    public enum FOF : ushort
+    {
+        SILENT = 0x0004,
+        NOCONFIRMATION = 0x0010,
+        ALLOWUNDO = 0x0040,
+        NOERRORUI = 0x0400,
+    }
+
+
     [Flags]
     public enum MONITOR : uint
     {
@@ -168,6 +188,20 @@ static class Win32
     }
 
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct SHFILEOPSTRUCT
+    {
+        public IntPtr hwnd;
+        public FO wFunc;
+        public string pFrom;
+        public string? pTo;
+        public FOF fFlags;
+        public bool fAnyOperationsAborted;
+        public IntPtr hNameMappings;
+        public string? lpszProgressTitle;
+    }
+
+
     public enum WCS_PROFILE_MANAGEMENT_SCOPE
     {
         SYSTEM_WIDE,
@@ -221,6 +255,10 @@ static class Win32
 
     [DllImport(User32Lib, SetLastError = true)]
     public static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
+
+
+    [DllImport(Shell32Lib, CharSet = CharSet.Unicode)]
+    public static extern int SHFileOperation(ref SHFILEOPSTRUCT lpFileOp);
 
 
     [DllImport(MscmsLib, CharSet = CharSet.Unicode, SetLastError = true)]
