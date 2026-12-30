@@ -22,7 +22,7 @@ PixelViewer has built-in Debug Mode which is disabled by default. You can enable
 
 
 ## File Access
-Except for system files, all necessary files of PixelViewer are placed inside the PixelViewer directory (including the .NET Runtime directory if you installed .NET on your computer). On **macOS**, due to app signing requirements, app data is stored in the **Application Support** directory (`~/Library/Application Support/CarinaStudio/PixelViewer/`) rather than inside the app bundle. On **Windows** and **Linux**, app data is stored in the application directory itself. No other file access needed when running PixelViewer without loading image except for the followings:
+Except for system files, all necessary files of PixelViewer are placed inside the PixelViewer directory (including the .NET Runtime directory if you installed .NET on your computer). On **macOS**, due to app signing requirements, app data is stored in the **Application Support** directory (`~/Library/Application Support/Carina Studio/PixelViewer/`) rather than inside the app bundle. On **Windows** and **Linux**, app data is stored in the application directory itself. No other file access needed when running PixelViewer without loading image except for the followings:
 
 + Read **/proc/meminfo** to get physical memory information on Linux.
 + Read/Write system Temporary directory for placing runtime resources.

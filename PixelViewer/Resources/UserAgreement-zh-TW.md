@@ -22,7 +22,7 @@ PixelViewer 包含預設關閉的內建偵錯模式，您可以透過 **「關�
 
 
 ## 檔案存取
-除了系統檔案之外，所有 PixelViewer 所需之檔案皆存放於 PixelViewer 目錄內（若您有安裝 .NET 則亦包含 .NET 執行期間之目錄）。在 **macOS** 上，由於應用程式簽署之要求，應用程式資料將存放於 **Application Support** 目錄（`~/Library/Application Support/CarinaStudio/PixelViewer/`）而不是應用程式套件內。在 **Windows** 及 **Linux** 上，應用程式資料存放於應用程式目錄本身。當執行 PixelViewer 且未載入任何圖片時不需要額外的檔案存取，除了下列之外：
+除了系統檔案之外，所有 PixelViewer 所需之檔案皆存放於 PixelViewer 目錄內（若您有安裝 .NET 則亦包含 .NET 執行期間之目錄）。在 **macOS** 上，由於應用程式簽署之要求，應用程式資料將存放於 **Application Support** 目錄（`~/Library/Application Support/Carina Studio/PixelViewer/`）而不是應用程式套件內。在 **Windows** 及 **Linux** 上，應用程式資料存放於應用程式目錄本身。當執行 PixelViewer 且未載入任何圖片時不需要額外的檔案存取，除了下列之外：
 
 + 讀取 **/proc/meminfo** 以在 Linux 上取得記憶體資訊。
 + 讀/寫系統之暫存目錄以存放執行期間所需資源。

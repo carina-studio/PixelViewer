@@ -22,7 +22,7 @@ PixelViewer 包含默认关闭的内建调试模式，您可以通过 **“关�
 
 
 ## 文件访问
-除了系统文件之外，所有 PixelViewer 所需的文件皆存放于 PixelViewer 目录内（若您有安装 .NET 则亦包含 .NET 运行期间的目录）。在 **macOS** 上，由于应用程序签名的要求，应用程序数据将存放于 **Application Support** 目录（`~/Library/Application Support/CarinaStudio/PixelViewer/`）而非应用程序包内。在 **Windows** 及 **Linux** 上，应用程序数据存放于应用程序目录本身。当执行 PixelViewer 且未加载任何图像时不需要额外的文件访问，除了下列之外：
+除了系统文件之外，所有 PixelViewer 所需的文件皆存放于 PixelViewer 目录内（若您有安装 .NET 则亦包含 .NET 运行期间的目录）。在 **macOS** 上，由于应用程序签名的要求，应用程序数据将存放于 **Application Support** 目录（`~/Library/Application Support/Carina Studio/PixelViewer/`）而非应用程序包内。在 **Windows** 及 **Linux** 上，应用程序数据存放于应用程序目录本身。当执行 PixelViewer 且未加载任何图像时不需要额外的文件访问，除了下列之外：
 
 + 读取 **/proc/meminfo** 以在 Linux 上获取内存信息。
 + 读/写系统的临时目录以存放运行期间所需资源。
