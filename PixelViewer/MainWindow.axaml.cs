@@ -51,7 +51,6 @@ namespace Carina.PixelViewer
 		static readonly StyledProperty<bool> CanCloseMainTabItemsRightOfCurrentProperty = AvaloniaProperty.Register<MainWindow, bool>(nameof(CanCloseMainTabItemsRightOfCurrent));
 		static readonly DataFormat<byte[]> DraggingSessionFormat = DataFormat.CreateBytesApplicationFormat("DraggingSession");
 		static readonly StyledProperty<bool> HasMultipleSessionsProperty = AvaloniaProperty.Register<MainWindow, bool>(nameof(HasMultipleSessions));
-		static bool IsRefreshingAppIconOnMacOSHintDialogShown;
 		static readonly string[] NativeMenuItemIconResourceNames =
 		[
 			"Icon.Layout.Horizontal",
@@ -428,25 +427,6 @@ namespace Carina.PixelViewer
 		/// </summary>
 		public void CloseMainTabItemsRightOfCurrent() =>
 			(this.mainTabControl.SelectedItem as TabItem)?.Let(this.CloseMainTabItemsRightOf);
-
-
-		// Show the initial dialogs of PixelViewer, then open the files requested before closing the initial dialogs and the file given when launching.
-		async Task CompleteInitialDialogsAsync()
-		{
-			// show dialogs
-			await this.ShowPixelViewerInitialDialogs();
-			if (this.IsClosed || this.Application.IsShutdownStarted)
-				return;
-
-			// collect files to open
-			var fileNames = new List<string>(this.pendingFilesToOpen);
-			this.pendingFilesToOpen.Clear();
-			(this.Application as App)?.TakeLaunchFilePath()?.Let(fileNames.Add);
-
-			// open files
-			if (fileNames.IsNotEmpty())
-				await this.OpenFilesAsync(fileNames);
-		}
 
 
 		/// <summary>
@@ -980,7 +960,7 @@ namespace Carina.PixelViewer
 		protected override void OnInitialDialogsClosed()
 		{
 			base.OnInitialDialogsClosed();
-			_ = this.CompleteInitialDialogsAsync();
+			_ = this.OpenPendingFilesAsync();
 		}
 
 
@@ -1312,6 +1292,24 @@ namespace Carina.PixelViewer
 		}
 
 
+		// Open the files requested before closing the initial dialogs and the file given when launching.
+		async Task OpenPendingFilesAsync()
+		{
+			// check state
+			if (this.IsClosed || this.Application.IsShutdownStarted)
+				return;
+
+			// collect files to open
+			var fileNames = new List<string>(this.pendingFilesToOpen);
+			this.pendingFilesToOpen.Clear();
+			(this.Application as App)?.TakeLaunchFilePath()?.Let(fileNames.Add);
+
+			// open files
+			if (fileNames.IsNotEmpty())
+				await this.OpenFilesAsync(fileNames);
+		}
+
+
 		// Refresh content of tab items.
 		// [Workaround] Sometimes the content of tab item will gone after moving tab item
 		void RefreshMainTabItemContent() =>
@@ -1403,35 +1401,6 @@ namespace Carina.PixelViewer
 		public ICommand SetCustomSessionTitleCommand { get; }
 
 
-		// Show PixelViewer specific initial dialogs.
-		async Task ShowPixelViewerInitialDialogs()
-		{
-			// check state
-			if (this.IsClosed || this.Application.IsShutdownStarted)
-				return;
-			
-			// hint for refreshing application icon on macOS
-			var appVersion = this.Application.Assembly.GetName().Version;
-			var prevVersion = this.Application.PreviousVersion;
-			if (Platform.IsMacOS 
-			    && appVersion?.Major == 3
-			    && (prevVersion?.Major).GetValueOrDefault() < 3
-			    && !this.Application.IsFirstLaunch
-			    && !IsRefreshingAppIconOnMacOSHintDialogShown)
-			{
-				IsRefreshingAppIconOnMacOSHintDialogShown = true;
-				var result = await new MessageDialog
-				{
-					Buttons = MessageDialogButtons.YesNo,
-					Icon = MessageDialogIcon.Information,
-					Message = this.Application.GetObservableString("MainWindow.RefreshingAppIconOnMacOSHint"),
-				}.ShowDialog(this);
-				if (result == MessageDialogResult.Yes)
-					Platform.OpenLink("https://carinastudio.net/PixelViewer/InstallAndUpgrade#Upgrade");
-			}
-		}
-		
-		
 		// Update whether at least one tab item is at the right of current tab item or not, the last tab item is the one for creating tab item.
 		void UpdateCanCloseMainTabItemsRightOfCurrent()
 		{
