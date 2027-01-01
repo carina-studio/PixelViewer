@@ -134,6 +134,10 @@ namespace Carina.PixelViewer
 
 
 		/// <inheritdoc/>
+		protected override int CopyrightEndingYear => BuildInfo.CopyrightEndingYear;
+
+
+		/// <inheritdoc/>
         public override ApplicationInfo CreateApplicationInfoViewModel() => new AppInfo();
 
 
