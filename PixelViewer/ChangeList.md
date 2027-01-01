@@ -1,4 +1,4 @@
-# Changes in PixelViewer 2026.2
+# Changes in PixelViewer 2027.0
  ---
 
 ## New Features

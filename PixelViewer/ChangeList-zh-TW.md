@@ -1,4 +1,4 @@
-# PixelViewer 2026.2 中有什麼改變
+# PixelViewer 2027.0 中有什麼改變
  ---
 
 ## 新功能
