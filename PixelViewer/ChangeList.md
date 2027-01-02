@@ -45,6 +45,7 @@
 + Color pre-correction defined by an image file (such as DNG) is no longer kept after opening another file.
 + Color pre-correction of the current profile is applied again when opening a file, or when selecting a format which does not support it.
 + Automatic evaluation of image dimensions is no longer available when using the profile from the image file.
++ Image is now automatically fitted to the viewport after opening a file. This can be turned off in the application options to keep the current behavior.
 + Flipping horizontally or vertically is now applied to the image as it is displayed, including its rotation.
 + Removed the options of brightness and contrast adjustment functions.
 

@@ -77,6 +77,10 @@ static class SettingKeys
 	/// </summary>
 	public static readonly SettingKey<bool> EvaluateImageRendererByFileName = new(nameof(EvaluateImageRendererByFileName), true);
 	/// <summary>
+	/// Fit image to viewport after opening file.
+	/// </summary>
+	public static readonly SettingKey<bool> FitImageToViewportAfterOpeningSourceFile = new(nameof(FitImageToViewportAfterOpeningSourceFile), true);
+	/// <summary>
 	/// Hide scroll bars of image viewer automatically.
 	/// </summary>
 	public static readonly SettingKey<bool> HideImageViewerScrollBarsAutomatically = new(nameof(HideImageViewerScrollBarsAutomatically), true);

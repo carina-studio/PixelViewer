@@ -4944,6 +4944,10 @@ class Session : ViewModel<IAppSuiteApplication>
 			this.filterImageAction.Cancel();
 		}
 
+		// fit to viewport before closing current source so that zooming to the fitted size is cancelled by closing it, the source being restored keeps the scaling which has been restored
+		if (!isRestoringSource && this.Settings.GetValueOrDefault(SettingKeys.FitImageToViewportAfterOpeningSourceFile))
+			this.FitImageToViewport = true;
+
 		// close current source file
 		this.CloseSource(false);
 

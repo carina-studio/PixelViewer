@@ -28,6 +28,7 @@
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageDimensionsAfterChangingRenderer">Evaluate after Changing Format</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageDimensionsAfterOpeningSourceFile">Evaluate after Opening File</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageRendererByFileName">Detect Image Format by File Name First</sys:String>
+	<sys:String x:Key="String/ApplicationOptionsDialog.FitImageToViewportAfterOpeningSourceFile">Fit Image to Viewport after Opening File</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.HideImageViewerScrollBarsAutomatically">Automatically Hide Image Viewer Scroll Bars</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.HideStatusBarInSyncView">Hide Status Bar in Sync View</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ImageDimensionsEvaluation">Image Dimensions Evaluation</sys:String>

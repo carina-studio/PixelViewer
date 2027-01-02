@@ -178,6 +178,16 @@ namespace Carina.PixelViewer.ViewModels
 		
 		
 		/// <summary>
+		/// Fit image to viewport after opening file, or keep the current zoom otherwise.
+		/// </summary>
+		public bool FitImageToViewportAfterOpeningSourceFile
+		{
+			get => this.Settings.GetValueOrDefault(SettingKeys.FitImageToViewportAfterOpeningSourceFile);
+			set => this.Settings.SetValue(SettingKeys.FitImageToViewportAfterOpeningSourceFile, value);
+		}
+
+
+		/// <summary>
 		/// Hide scroll bars of image viewer automatically.
 		/// </summary>
 		public bool HideImageViewerScrollBarsAutomatically
@@ -244,6 +254,8 @@ namespace Carina.PixelViewer.ViewModels
 				this.OnPropertyChanged(nameof(this.EvaluateImageDimensionsAfterOpeningSourceFile));
 			else if (key == SettingKeys.EvaluateImageRendererByFileName)
 				this.OnPropertyChanged(nameof(this.EvaluateImageRendererByFileName));
+			else if (key == SettingKeys.FitImageToViewportAfterOpeningSourceFile)
+				this.OnPropertyChanged(nameof(this.FitImageToViewportAfterOpeningSourceFile));
 			else if (key == SettingKeys.HideImageViewerScrollBarsAutomatically)
 				this.OnPropertyChanged(nameof(this.HideImageViewerScrollBarsAutomatically));
 			else if (key == SettingKeys.HideStatusBarInSyncView)

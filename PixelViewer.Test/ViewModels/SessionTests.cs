@@ -701,6 +701,70 @@ namespace Carina.PixelViewer.Test.ViewModels
 
 
 		/// <summary>
+		/// Test for fitting the image to the viewport or keeping the zoom after opening another source, and for keeping the zoom of a duplicate.
+		/// </summary>
+		[Test]
+		public void TestFittingImageToViewportAfterOpeningSource()
+		{
+			this.TestOnApplicationThread(async () =>
+			{
+				// prepare source files
+				var fileName1 = await this.GenerateImageFileAsync("fit_to_viewport_1.png", FileFormats.Png, 64, 48);
+				var fileName2 = await this.GenerateImageFileAsync("fit_to_viewport_2.png", FileFormats.Png, 48, 64);
+
+				// open given file in given session
+				async Task OpenSourceFileAsync(Session session, string fileName)
+				{
+					session.OpenSourceFileCommand.Execute(new Session.SourceFileParam { FileName = fileName });
+					Assert.That(await this.WaitForPropertyAsync(session, nameof(Session.IsSourceOpened), true, 5000), Is.True, "Cannot open source file.");
+				}
+
+				try
+				{
+					// fit to viewport after opening another source
+					this.Application.Settings.SetValue(SettingKeys.FitImageToViewportAfterOpeningSourceFile, true);
+					using var session = new Session(this.Application, null);
+					await OpenSourceFileAsync(session, fileName1);
+					session.FitImageToViewport = false;
+					session.RequestedImageDisplayScale = 2;
+					await OpenSourceFileAsync(session, fileName2);
+					Assert.That(session.FitImageToViewport, Is.True, "Image should be fitted to the viewport after opening another source.");
+					Assert.That(session.IsZooming, Is.False, "Zooming should not be left running after opening another source.");
+					Assert.That(session.RequestedImageDisplayScale, Is.EqualTo(2), "Requested scale should be kept after opening another source.");
+
+					// keep the zoom of a duplicate, whose source is opened by restoring state
+					session.FitImageToViewport = false;
+					using (var duplicate = new Session(this.Application, await session.SaveStateForDuplicationAsync()))
+					{
+						Assert.That(await this.WaitForPropertyAsync(duplicate, nameof(Session.IsSourceOpened), true, 5000), Is.True, "Cannot open source file of the duplicate.");
+						Assert.That(duplicate.FitImageToViewport, Is.False, "Duplicate should not fit the image to the viewport.");
+						Assert.That(duplicate.RequestedImageDisplayScale, Is.EqualTo(2), "Duplicate should keep the scale.");
+
+						// fit to viewport after opening another source in the duplicate
+						await OpenSourceFileAsync(duplicate, fileName1);
+						Assert.That(duplicate.FitImageToViewport, Is.True, "Image should be fitted to the viewport after opening another source in the duplicate.");
+					}
+
+					// keep the zoom after opening another source
+					this.Application.Settings.SetValue(SettingKeys.FitImageToViewportAfterOpeningSourceFile, false);
+					await OpenSourceFileAsync(session, fileName1);
+					Assert.That(session.FitImageToViewport, Is.False, "Image should not be fitted to the viewport after opening another source.");
+					Assert.That(session.RequestedImageDisplayScale, Is.EqualTo(2), "Scale should be kept after opening another source.");
+
+					// keep fitting to viewport after opening another source
+					session.FitImageToViewport = true;
+					await OpenSourceFileAsync(session, fileName2);
+					Assert.That(session.FitImageToViewport, Is.True, "Image should be kept fitted to the viewport after opening another source.");
+				}
+				finally
+				{
+					this.Application.Settings.ResetValue(SettingKeys.FitImageToViewportAfterOpeningSourceFile);
+				}
+			});
+		}
+
+
+		/// <summary>
 		/// Test for flipping the image as it is displayed with each rotation and each combination of flips.
 		/// </summary>
 		[Test]

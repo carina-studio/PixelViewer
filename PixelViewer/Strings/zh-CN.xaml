@@ -28,6 +28,7 @@
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageDimensionsAfterChangingRenderer">变更格式后评估</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageDimensionsAfterOpeningSourceFile">打开文件后评估</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.EvaluateImageRendererByFileName">优先尝试从文件名称判断图像格式</sys:String>
+	<sys:String x:Key="String/ApplicationOptionsDialog.FitImageToViewportAfterOpeningSourceFile">打开文件后将图像调整至窗口大小</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.HideImageViewerScrollBarsAutomatically">自动隐藏图像查看区的滚动条</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.HideStatusBarInSyncView">同步查看时隐藏状态栏</sys:String>
 	<sys:String x:Key="String/ApplicationOptionsDialog.ImageDimensionsEvaluation">图像尺寸评估</sys:String>

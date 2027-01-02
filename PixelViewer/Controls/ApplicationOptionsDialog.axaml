@@ -147,6 +147,13 @@
 									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.HideImageViewerScrollBarsAutomatically}" asControls:TextElement.Role="Label"/>
 									<ToggleSwitch IsChecked="{Binding HideImageViewerScrollBarsAutomatically, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
 								</asControls:DialogItem>
+								<Separator asControls:DialogElement.SeparatorType="Item"/>
+
+								<!-- Fit image to viewport after opening file -->
+								<asControls:DialogItem ItemSize="Small">
+									<TextBlock Text="{asXaml:StringResource ApplicationOptionsDialog.FitImageToViewportAfterOpeningSourceFile}" asControls:TextElement.Role="Label"/>
+									<ToggleSwitch IsChecked="{Binding FitImageToViewportAfterOpeningSourceFile, Mode=TwoWay}" asControls:DialogElement.IsDialogItemInput="True"/>
+								</asControls:DialogItem>
 								
 								<!-- Disable ANGLE -->
 								<StackPanel IsVisible="{Binding IsDisableAngleSupported}">
